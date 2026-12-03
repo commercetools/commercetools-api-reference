@@ -7423,6 +7423,7 @@ type ProductDiscount implements Versioned & ReferenceExpandable {
     referenceRefs: [Reference!]!
     nameAllLocales: [LocalizedString!]!
     descriptionAllLocales: [LocalizedString!]
+    custom: CustomFieldsType
     validFrom: DateTime
     validUntil: DateTime
     value: ProductDiscountValue!
@@ -11968,6 +11969,7 @@ interface ShippingRatePriceTier {
 enum AttributionSource {
   Export
   Import
+  CustomerBriefingAgent
   IntakeAgent
   ManagedCommerceMCP
   ProductEnrichmentAgent
@@ -16633,6 +16635,10 @@ input ProductDiscountDraft {
   """
   isActive: Boolean = true
     """
+  Custom Fields for the ProductDiscount.
+  """
+  custom: CustomFieldsDraft
+    """
   User-defined unique identifier for the ProductDiscount.
   """
   key: String
@@ -16644,6 +16650,8 @@ input ProductDiscountUpdateAction {
     changePredicate: ChangeProductDiscountPredicate
     changeSortOrder: ChangeProductDiscountSortOrder
     changeValue: ChangeProductDiscountValue
+    setCustomField: SetProductDiscountCustomField
+    setCustomType: SetProductDiscountCustomType
     setDescription: SetProductDiscountDescription
     setKey: SetProductDiscountKey
     setValidFrom: SetProductDiscountValidFrom
@@ -19027,6 +19035,18 @@ input SetProductDefaultVariant {
 input SetProductDescription {
     description: [LocalizedStringItemInputType!]
     staged: Boolean = true
+}
+
+input SetProductDiscountCustomField {
+    name: String!
+    value: String
+}
+
+input SetProductDiscountCustomType {
+    fields: [CustomFieldInput!]
+    type: ResourceIdentifierInput
+    typeKey: String
+    typeId: String
 }
 
 input SetProductDiscountDescription {
