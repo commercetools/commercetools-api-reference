@@ -4,7 +4,9 @@ type: WarningObject
 displayName: AgentProductsNotFoundWarning
 discriminatorValue: ProductsNotFound
 description: |
-  Returned when one or more Products referenced in an Intake [API request](/api/projects/intake#create-a-cart-quote-request-or-shopping-list) could not be matched to the catalog or are unavailable in the bound Store. The omitted Products are excluded from the created entity.
+  Returned when one or more Products referenced in an Intake [API request](/api/projects/intake#create-a-cart-quote-request-or-shopping-list) could not be matched to the catalog. The omitted Products are excluded from the created entity.
+
+  Until the `products` field is removed, this warning is also returned when all Products resolve but some are not available in the bound Store. In this case, `unresolvedProducts` is empty. For details about the unavailable Products, see [AgentProductsNotAvailableWarning](ctp:api:type:AgentProductsNotAvailableWarning).
 example: !include ../../examples/agent/AgentProductsNotFoundWarning.json
 properties:
   code:
@@ -14,9 +16,17 @@ properties:
     description: |
       Plain text description of the omitted Products.
   products:
+    (deprecated): true
     type: array
     description: |
-      Identifiers of the Products that could not be matched to the catalog or are unavailable in the bound Store, as they appeared in the input.
+      Identifiers of the Products that could not be matched to the catalog, as they appeared in the input, and the SKUs of Products that are not available in the bound Store.
+
+      Deprecated. Use `unresolvedProducts` for Products that could not be matched, and `unavailableProducts` of [AgentProductsNotAvailableWarning](ctp:api:type:AgentProductsNotAvailableWarning) for unavailable Products.
     items:
       type: string
     minItems: 1
+  unresolvedProducts:
+    type: array
+    items: AgentUnresolvedProduct
+    description: |
+      Products that Intake could not match or skipped, with their identifiers. Doesn't include Products that are not available in the bound Store. Empty if the warning is returned only for unavailable Products.
