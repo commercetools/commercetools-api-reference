@@ -1,0 +1,22 @@
+#%RAML 1.0 DataType
+(package): ProductDiscount
+type: ProductDiscountValueDraft
+displayName: ProductDiscountValueFixedDraft
+discriminatorValue: fixed
+example: !include ../../examples/ProductDiscount/ProductDiscountValueFixedDraft.json
+description: |
+  Sets the discounted value of an Embedded or Standalone Price in its `discounted` field. The original value of the Price remains unchanged.
+properties:
+  money:
+    type: array
+    items: TypedMoneyDraft
+    description: |
+      Money values provided either in [cent precision](ctp:api:type:Money) or [high precision](ctp:api:type:HighPrecisionMoneyDraft) for different currencies.
+
+      A Price is matched only if this array contains a value with the same currency. The Product Discount is applied only if that value is lower than the Price's value. For example, if the array contains 10€ and 15$, a matching 25€ Price is discounted to 10€, but a matching 12$ Price is not discounted by this Product Discount.
+
+      If the Product Discount is not applied, the next matching Product Discount according to the `sortOrder` applies, if any.
+
+      A value of `0` sets the discounted price to `0`.
+
+      If the array is empty, contains a negative value, or contains multiple values of the same currency, an [InvalidOperation](ctp:api:type:InvalidOperationError) error is returned.
