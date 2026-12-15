@@ -1,0 +1,47 @@
+meta {
+  name: Query Recurring Payment Jobs
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{apiUrl}}/{{project-key}}/recurring-payment-jobs
+  body: none
+  auth: inherit
+}
+
+
+query {
+  ~sort: 
+  ~limit: 
+  ~offset: 
+  ~withTotal: 
+  ~status.state: 
+}
+
+script:post-response {
+  var data = res.body;
+  if(res.status == 200 || res.status == 201) {
+      if(data.results && data.results[0] && data.results[0].id && data.results[0].version){
+          bru.setEnvVar("recurring-payment-job-id", data.results[0].id); 
+          bru.setEnvVar("recurring-payment-job-version", data.results[0].version);
+      }
+      if(data.results && data.results[0] && data.results[0].key){
+          bru.setEnvVar("recurring-payment-job-key", data.results[0].key); 
+      }
+      if(data.version){
+          bru.setEnvVar("recurring-payment-job-version", data.version);
+      }
+      if(data.id){
+          bru.setEnvVar("recurring-payment-job-id", data.id); 
+      }
+      if(data.key){
+          bru.setEnvVar("recurring-payment-job-key", data.key);
+      }
+
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}

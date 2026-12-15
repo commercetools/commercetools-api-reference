@@ -105,19 +105,33 @@ paths:
             - "manage_intake_agent:{projectKey}"
       operationId: ByProjectKeyAgentsIntakeV1ResponsesPost
       description: |-
-        Turns a natural-language prompt, optionally with supporting files, into a created [Cart](ctp:api:type:Cart) or [QuoteRequest](ctp:api:type:QuoteRequest), returned in commercetools REST representation.
+        Turns a natural-language prompt, optionally with a supporting file, into a created [Cart](ctp:api:type:Cart), [QuoteRequest](ctp:api:type:QuoteRequest), or [ShoppingList](ctp:api:type:ShoppingList), returned in commercetools REST representation. A Cart or QuoteRequest can also be created from an existing Shopping List referenced in `shoppingList`. The entity to create is set by `outputType` and is never inferred from the input.
 
-        Non-fatal issues, such as requested Products that could not be matched to the catalog or a file that failed to parse, are reported as `warnings` alongside a successful `201` response rather than failing the request.
+        A [ShoppingList](ctp:api:type:ShoppingList) additionally requires a name for the list in the input. Intake never invents one. Unlike a Cart or Quote Request, a Shopping List does not require a country.
 
-        Accepts either an `application/json` body or a `multipart/form-data` request. An `application/json` body requires `prompt`. A `multipart/form-data` request requires `prompt`, an uploaded file, or both. See [Multipart form data](/api/agents/intake-agent#multipart-form-data) for the file upload format.
+        Non-fatal issues, such as requested Products that could not be matched to the catalog, Custom Fields that could not be extracted, or a file that failed to parse, are reported as `warnings` alongside a successful `201` response rather than failing the request.
 
-        If the Intake Agent is not enabled for the Project, a [FeatureDisabled](ctp:api:type:AgentFeatureDisabledError) error is returned.
+        Accepts either an `application/json` body or a `multipart/form-data` request. An `application/json` body requires `prompt` unless it sets `shoppingList`. A `multipart/form-data` request requires `prompt`, an uploaded file, or `shoppingList`. A request that sets `shoppingList` doesn't need `prompt` and can't include a file. See [Multipart form data](/api/projects/intake#multipart-form-data) for the file upload format.
+
+        If Intake is not enabled for the Project, a [FeatureDisabled](ctp:api:type:AgentFeatureDisabledError) error is returned.
+
+        For a list of possible errors returned by Intake, see [Intake Errors](/api/errors#intake) type.
       requestBody:
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AgentResponsesRequest'
 
+          multipart/form-data:
+            schema:
+              type: "object"
+              required:
+                - payload
+              properties:
+                payload:
+                  type: "string"
+                files:
+                  type: "string"
       responses:
         "201":
           description: |-
@@ -161,7 +175,7 @@ paths:
 
         "413":
           description: |-
-            An uploaded file exceeds the maximum size of 20 MB.
+            An uploaded file exceeds the maximum size: 20 MB, or 7 MB for a PNG, JPEG, or WebP image.
           content:
             application/json:
               schema:
@@ -6909,7 +6923,7 @@ paths:
       operationId: ByProjectKeyCartsCustomerIdByCustomerIdMergePost
       description: |-
         Merges items from an anonymous Cart into the most recently modified active Cart of a Customer. If no active Cart exists, the anonymous Cart becomes the Customer's active Cart.
-        For more information about merge mode behaviors, merge rules, and tax recalculation, see [Merge a Cart](/api/carts-orders-overview#merge-a-cart).
+        For more information about merge mode behaviors, merge rules, and tax recalculation, see [Merge a Cart](/api/carts-orders-apis-overview#merge-a-cart).
 
         - [InvalidOperation](ctp:api:type:InvalidOperationError) is returned in several cases, including the following:
             - The referenced Shipping Method is not active.
@@ -7531,6 +7545,8 @@ paths:
       description: |-
         Either the [scope](/api/scopes) `manage_products:{projectKey}` or `manage_categories:{projectKey}` is required.
 
+        Creating a Category with a `parent` locks that parent Category. For details, see [Category tree locking](/api/product-catalog-apis-overview#category-tree-locking).
+
         Creating a Category produces the [CategoryCreated](ctp:api:type:CategoryCreatedMessage) Message.
       parameters:
         - name: expand
@@ -7660,6 +7676,8 @@ paths:
       operationId: ByProjectKeyCategoriesKeyByKeyPost
       description: |-
         Either the [scope](/api/scopes) `manage_products:{projectKey}` or `manage_categories:{projectKey}` is required.
+
+        The response status code is `200 OK`, unless the request contains a [Set Stores with Descendants](ctp:api:type:CategorySetStoresWithDescendantsAction), [Add Store with Descendants](ctp:api:type:CategoryAddStoreWithDescendantsAction), or [Remove Store with Descendants](ctp:api:type:CategoryRemoveStoreWithDescendantsAction) update action. In that case, the API responds with `202 Accepted`, and the returned Category contains a `warnings` field with a [StoreSettingOngoing](ctp:api:type:StoreSettingOngoingWarning) Warning.
       parameters:
         - name: expand
           in: query
@@ -7680,6 +7698,14 @@ paths:
         "200":
           description: |-
             200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "202":
+          description: |-
+            202
           content:
             application/json:
               schema:
@@ -7841,6 +7867,8 @@ paths:
       operationId: ByProjectKeyCategoriesByIDPost
       description: |-
         Either the [scope](/api/scopes) `manage_products:{projectKey}` or `manage_categories:{projectKey}` is required.
+
+        The response status code is `200 OK`, unless the request contains a [Set Stores with Descendants](ctp:api:type:CategorySetStoresWithDescendantsAction), [Add Store with Descendants](ctp:api:type:CategoryAddStoreWithDescendantsAction), or [Remove Store with Descendants](ctp:api:type:CategoryRemoveStoreWithDescendantsAction) update action. In that case, the API responds with `202 Accepted`, and the returned Category contains a `warnings` field with a [StoreSettingOngoing](ctp:api:type:StoreSettingOngoingWarning) Warning.
       parameters:
         - name: expand
           in: query
@@ -7861,6 +7889,14 @@ paths:
         "200":
           description: |-
             200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "202":
+          description: |-
+            202
           content:
             application/json:
               schema:
@@ -8639,6 +8675,7 @@ paths:
       description: |-
         If an object with the given container/key exists, the object will be replaced with the new value and the version is incremented.
         If the request contains a version and an object with the given container/key, then the version must match the version of the existing object. Concurrent updates to the same Custom Object returns a [ConcurrentModification](ctp:api:type:ConcurrentModificationError) error even if the version is not provided.
+        If the new value equals the stored value, the object and its version stay unchanged, and no change notification is sent.
 
         Fields within `value` that have `null` values **are not saved**.
       parameters:
@@ -9607,7 +9644,7 @@ paths:
             - "manage_customers:{projectKey}"
       operationId: ByProjectKeyCustomersPost
       description: |-
-        Allows converting an anonymous Cart to the active Cart of a Customer with [cart merge](/api/customers-overview#cart-merge-during-sign-in-and-sign-up).
+        Allows converting an anonymous Cart to the active Cart of a Customer with [cart merge](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up).
 
         Creating a Customer produces the [CustomerCreated](ctp:api:type:CustomerCreatedMessage) Message. Simultaneously creating two Customers with the same email address can return a [LockedField](ctp:api:type:LockedFieldError) error.
       parameters:
@@ -9662,7 +9699,7 @@ paths:
             - "manage_customers:{projectKey}"
       operationId: ByProjectKeyCustomersEmailTokenPost
       description: |-
-        Use this method to create an email token for a global Customer during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to create an email token for a global Customer during their [email verification process](/api/customers-apis-overview#customer-email-verification).
 
         Creating an email token for the Customer produces the [CustomerEmailTokenCreated](ctp:api:type:CustomerEmailTokenCreatedMessage) Message.
         The Message will include the token's value, if the token's validity is 60 minutes or less.
@@ -9714,7 +9751,7 @@ paths:
             - "view_customers:{projectKey}"
       operationId: ByProjectKeyCustomersEmailTokenByEmailTokenGet
       description: |-
-        Use this method to retrieve a global Customer's details by using the email token during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to retrieve a global Customer's details by using the email token during their [email verification process](/api/customers-apis-overview#customer-email-verification).
       parameters:
         - name: expand
           in: query
@@ -9761,7 +9798,7 @@ paths:
             - "manage_customers:{projectKey}"
       operationId: ByProjectKeyCustomersEmailConfirmPost
       description: |-
-        Use this method to verify a global Customer's email during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to verify a global Customer's email during their [email verification process](/api/customers-apis-overview#customer-email-verification).
 
         Verifying the email of the Customer produces the [CustomerEmailVerified](ctp:api:type:CustomerEmailVerifiedMessage) Message.
 
@@ -10036,7 +10073,7 @@ paths:
             - "manage_customers:{projectKey}"
       operationId: ByProjectKeyCustomersPasswordTokenPost
       description: |-
-        Use this method to create a password reset token for a global Customer during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to create a password reset token for a global Customer during their [password reset process](/api/customers-apis-overview#customer-password-reset).
 
         Creating a password reset token for the Customer produces the [CustomerPasswordTokenCreated](ctp:api:type:CustomerPasswordTokenCreatedMessage) Message.
         The Message will include the token's value, if the token's validity is 60 minutes or less.
@@ -10088,7 +10125,7 @@ paths:
             - "view_customers:{projectKey}"
       operationId: ByProjectKeyCustomersPasswordTokenByPasswordTokenGet
       description: |-
-        Use this method to retrieve the details of a global Customer by using the password token during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to retrieve the details of a global Customer by using the password token during their [password reset process](/api/customers-apis-overview#customer-password-reset).
       parameters:
         - name: expand
           in: query
@@ -10135,7 +10172,7 @@ paths:
             - "manage_customers:{projectKey}"
       operationId: ByProjectKeyCustomersPasswordResetPost
       description: |-
-        Use this method to reset a global Customer's password during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to reset a global Customer's password during their [password reset process](/api/customers-apis-overview#customer-password-reset).
 
         Resetting the password of the Customer produces the [CustomerPasswordUpdated](ctp:api:type:CustomerPasswordUpdatedMessage) Message with `reset=true`.
 
@@ -10185,7 +10222,7 @@ paths:
       operationId: ByProjectKeyCustomersSearchPost
       description: |-
         If the initial indexing is in progress or the feature is inactive, a [SearchNotReady](ctp:api:type:SearchNotReadyError) error is returned.
-        If inactive, you can [reactivate](/api/projects/customer-search#reactivate) it.
+        If inactive, you can [reactivate](/api/customers-apis-overview#reactivate) it.
       requestBody:
         content:
           application/json:
@@ -10675,7 +10712,7 @@ paths:
     get:
       security:
         - oauth_2_0:
-            - " view_discount_codes:{projectKey}"
+            - "view_discount_codes:{projectKey}"
       operationId: ByProjectKeyDiscountCodesKeyByKeyGet
       description: |-
         Deprecated OAuth 2.0 Scope: `view_orders:{projectKey}`
@@ -10862,7 +10899,7 @@ paths:
     get:
       security:
         - oauth_2_0:
-            - " view_discount_codes:{projectKey}"
+            - "view_discount_codes:{projectKey}"
       operationId: ByProjectKeyDiscountCodesByIDGet
       description: |-
         Deprecated OAuth 2.0 Scope: `view_orders:{projectKey}`
@@ -11883,6 +11920,51 @@ paths:
 
         "409":
           $ref: '#/components/responses/conflicting_409'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+  /{projectKey}/extensions/validate:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_extensions:{projectKey}"
+      operationId: ByProjectKeyExtensionsValidatePost
+      description: |-
+        Checks an [ExtensionDraft](ctp:api:type:ExtensionDraft) without creating an [Extension](ctp:api:type:Extension). Returns a `200` status if the draft is valid, or the same `400` errors as [Create Extension](ctp:api:endpoint:/{projectKey}/extensions:POST) otherwise.
+
+        Checks that depend on the Extensions already in the Project are skipped, so a draft that passes can still be rejected by Create Extension:
+
+        - the maximum number of Extensions in a Project
+        - uniqueness of the `key`
+        - that the Extensions in `dependencies` exist and are triggered by the same resource types and actions, and the depth and cycles of the resulting chain
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtensionDraft'
+
+      responses:
+        "200":
+          description: |-
+            The ExtensionDraft is valid. The response body is an empty JSON object.
+          content: {}
         "400":
           $ref: '#/components/responses/errorable_400'
         "401":
@@ -13718,7 +13800,7 @@ paths:
             - The referenced Shipping Method is scoped to a Store that differs from the Cart's Store.
             - The referenced Shipping Method is scoped to a Store, but the Cart does not belong to a Store.
 
-        For more information about merge mode behaviors, merge rules, and tax recalculation, see [Merge a Cart](/api/carts-orders-overview#merge-a-cart).
+        For more information about merge mode behaviors, merge rules, and tax recalculation, see [Merge a Cart](/api/carts-orders-apis-overview#merge-a-cart).
       requestBody:
         content:
           application/json:
@@ -14217,6 +14299,637 @@ paths:
           $ref: '#/components/responses/errorable_502'
         "503":
           $ref: '#/components/responses/errorable_503'
+  /{projectKey}/in-store/key={storeKey}/categories:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: storeKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-updateable: "Category"
+    x-annotation-deleteable: "Category"
+    x-annotation-createable: "CategoryDraft" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesGet
+      description: |-
+        Retrieves [Categories](ctp:api:type:Category) that are either assigned to the specified [Store](ctp:api:type:Store) or global.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+        - name: sort
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+        - name: limit
+          x-annotation-default: 20
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "number"
+            format: "double"
+          explode: true
+        - name: offset
+          x-annotation-default: 0
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "number"
+            format: "double"
+          explode: true
+        - name: withTotal
+          x-annotation-default: true
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "boolean"
+          explode: true
+        - name: where
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+        - name: /^var[.][a-zA-Z0-9]+$/
+          x-annotation-placeholderParam:
+            paramName: "predicateVar"
+            template: "var.<varName>"
+            placeholder: "varName" 
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryPagedQueryResponse'
+
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    head:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesHead
+      description: |-
+        Checks if one or more Categories exist in the [Store](ctp:api:type:Store) for the provided query predicate. Returns a `200` status if any Categories match the query predicate, or a `404` status otherwise.
+
+        For global Categories, use the [Check if Category exists by Query Predicate](ctp:api:endpoint:/{projectKey}/categories:HEAD) endpoint.
+      parameters:
+        - name: where
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content: {}
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_products:{projectKey}"
+            - "manage_categories:{projectKey}"
+            - "manage_products:{projectKey}:{storeKey}"
+            - "manage_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesPost
+      description: |-
+        Creates a [Category](ctp:api:type:Category) in the specified [Store](ctp:api:type:Store).
+
+        For global Categories, use the [Create Category](ctp:api:endpoint:/{projectKey}/categories:POST) endpoint.
+
+        Creating a Category with a `parent` locks that parent Category. For details, see [Category tree locking](/api/product-catalog-apis-overview#category-tree-locking).
+
+        Creating a Category produces the [CategoryCreated](ctp:api:type:CategoryCreatedMessage) Message.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryDraft'
+
+      responses:
+        "201":
+          description: |-
+            201
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+  /{projectKey}/in-store/key={storeKey}/categories/key={key}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: storeKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withKey" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesKeyByKeyGet
+      description: |-
+        Retrieves a [Category](ctp:api:type:Category) by its `key` in the specified [Store](ctp:api:type:Store).
+
+        For global Categories, use the [Get Category by Key](ctp:api:endpoint:/{projectKey}/categories/key={key}:GET) endpoint.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    head:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesKeyByKeyHead
+      description: |-
+        Checks if a Category exists with the provided `key` in the specified [Store](ctp:api:type:Store). Returns a `200` status if the Category exists in the Store or is global, or a `404` status otherwise.
+
+        For global Categories, use the [Check if Category exists by Key](ctp:api:endpoint:/{projectKey}/categories/key={key}:HEAD) endpoint.
+      responses:
+        "200":
+          description: |-
+            200
+          content: {}
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_products:{projectKey}"
+            - "manage_categories:{projectKey}"
+            - "manage_products:{projectKey}:{storeKey}"
+            - "manage_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesKeyByKeyPost
+      description: |-
+        Updates a [Category](ctp:api:type:Category) by its `key` in the specified [Store](ctp:api:type:Store).
+
+        To update a global Category, use the [Update Category by Key](ctp:api:endpoint:/{projectKey}/categories/key={key}:POST) endpoint.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "409":
+          $ref: '#/components/responses/conflicting_409'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_products:{projectKey}"
+            - "manage_categories:{projectKey}"
+            - "manage_products:{projectKey}:{storeKey}"
+            - "manage_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesKeyByKeyDelete
+      description: |-
+        Deletes a [Category](ctp:api:type:Category) by its `key` in the specified [Store](ctp:api:type:Store).
+
+        To delete a global Category, use the [Delete Category by Key](ctp:api:endpoint:/{projectKey}/categories/key={key}:DELETE) endpoint.
+
+        If you do not have permissions for a Store the Category is assigned to, an [Unauthorized](ctp:api:type:UnauthorizedError) error is returned.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "number"
+            format: "double"
+          explode: true
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "409":
+          $ref: '#/components/responses/conflicting_409'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+  /{projectKey}/in-store/key={storeKey}/categories/{ID}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: storeKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: ID
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withId" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesByIDGet
+      description: |-
+        Retrieves a [Category](ctp:api:type:Category) by its `id` if it is assigned to the specified [Store](ctp:api:type:Store) or is global.
+
+        For global Categories, use the [Get Category by ID](ctp:api:endpoint:/{projectKey}/categories/{id}:GET) endpoint.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    head:
+      security:
+        - oauth_2_0:
+            - "view_products:{projectKey}"
+            - "view_categories:{projectKey}"
+            - "view_products:{projectKey}:{storeKey}"
+            - "view_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesByIDHead
+      description: |-
+        Checks if a Category exists with the provided `id` in the specified [Store](ctp:api:type:Store). Returns a `200` status if the Category exists in the Store or is global, or a `404` status otherwise.
+
+        For global Categories, use the [Check if Category exists by ID](ctp:api:endpoint:/{projectKey}/categories/{id}:HEAD) endpoint.
+      responses:
+        "200":
+          description: |-
+            200
+          content: {}
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_products:{projectKey}"
+            - "manage_categories:{projectKey}"
+            - "manage_products:{projectKey}:{storeKey}"
+            - "manage_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesByIDPost
+      description: |-
+        Updates a [Category](ctp:api:type:Category) by its `id` in the specified [Store](ctp:api:type:Store).
+
+        To update a global Category, use the [Update Category by ID](ctp:api:endpoint:/{projectKey}/categories/{id}:POST) endpoint.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "409":
+          $ref: '#/components/responses/conflicting_409'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_products:{projectKey}"
+            - "manage_categories:{projectKey}"
+            - "manage_products:{projectKey}:{storeKey}"
+            - "manage_categories:{projectKey}:{storeKey}"
+      operationId: ByProjectKeyInStoreKeyByStoreKeyCategoriesByIDDelete
+      description: |-
+        Deletes a [Category](ctp:api:type:Category) by its `id` in the specified [Store](ctp:api:type:Store).
+
+        To delete a global Category, use the [Delete Category by ID](ctp:api:endpoint:/{projectKey}/categories/{id}:DELETE) endpoint.
+
+        If you do not have permissions for a Store the Category is assigned to, an [Unauthorized](ctp:api:type:UnauthorizedError) error is returned.
+
+        If the Category does not exist in the Store, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "number"
+            format: "double"
+          explode: true
+        - name: expand
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+
+        "409":
+          $ref: '#/components/responses/conflicting_409'
+        "400":
+          $ref: '#/components/responses/errorable_400'
+        "401":
+          $ref: '#/components/responses/errorable_401'
+        "403":
+          $ref: '#/components/responses/errorable_403'
+        "404":
+          $ref: '#/components/responses/errorable_404'
+        "500":
+          $ref: '#/components/responses/errorable_500'
+        "502":
+          $ref: '#/components/responses/errorable_502'
+        "503":
+          $ref: '#/components/responses/errorable_503'
   /{projectKey}/in-store/key={storeKey}/customers:
     description: |-
       A Customer is a person purchasing products. Carts, Orders,
@@ -14379,7 +15092,7 @@ paths:
 
         If a Cart with a `store` field specified, the `store` field must reference the same [Store](ctp:api:type:Store) specified in the `{storeKey}` path parameter.
 
-        Allows converting an anonymous Cart to the active Cart of a Customer with [cart merge](/api/customers-overview#cart-merge-during-sign-in-and-sign-up).
+        Allows converting an anonymous Cart to the active Cart of a Customer with [cart merge](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up).
         If the Customer has multiple active Carts, the anonymous Cart is merged into the most recently modified active Cart.
 
         Creating a Customer produces the [CustomerCreated](ctp:api:type:CustomerCreatedMessage) Message. Simultaneously creating two Customers with the same email address can return a [LockedField](ctp:api:type:LockedFieldError) error.
@@ -14441,7 +15154,7 @@ paths:
             - "manage_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersEmailTokenPost
       description: |-
-        Use this method to create an email token for a Store-specific Customer during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to create an email token for a Store-specific Customer during their [email verification process](/api/customers-apis-overview#customer-email-verification).
 
         If the Customer exists in the Project but the `stores` field references a different Store, this method returns a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error.
 
@@ -14501,7 +15214,7 @@ paths:
             - "view_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersEmailTokenByEmailTokenGet
       description: |-
-        Use this method to retrieve a Store-specific Customer's details by using the email token during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to retrieve a Store-specific Customer's details by using the email token during their [email verification process](/api/customers-apis-overview#customer-email-verification).
 
         If the Customer exists in the Project but the `stores` field references a different [Store](ctp:api:type:Store), this method returns a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error.
       parameters:
@@ -14556,7 +15269,7 @@ paths:
             - "manage_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersEmailConfirmPost
       description: |-
-        Use this method to verify a Store-specific Customer's email during their [email verification process](/api/customers-overview#customer-email-verification).
+        Use this method to verify a Store-specific Customer's email during their [email verification process](/api/customers-apis-overview#customer-email-verification).
 
         Verifying the email of the Customer produces the [CustomerEmailVerified](ctp:api:type:CustomerEmailVerifiedMessage) Message.
 
@@ -14858,7 +15571,7 @@ paths:
             - "manage_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersPasswordTokenPost
       description: |-
-        Use this method to create a password reset token for a Store-specific Customer during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to create a password reset token for a Store-specific Customer during their [password reset process](/api/customers-apis-overview#customer-password-reset).
 
         If the Customer exists in the Project but the `stores` field references a different Store, this method returns a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error.
 
@@ -14918,7 +15631,7 @@ paths:
             - "view_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersPasswordTokenByPasswordTokenGet
       description: |-
-        Use this method to retrieve a Store-specific Customer's details by using the password reset token during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to retrieve a Store-specific Customer's details by using the password reset token during their [password reset process](/api/customers-apis-overview#customer-password-reset).
 
         If the Customer exists in the Project but the `stores` field references a different Store, this method returns a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error.
       parameters:
@@ -14973,7 +15686,7 @@ paths:
             - "manage_customers:{projectKey}:{storeKey}"
       operationId: ByProjectKeyInStoreKeyByStoreKeyCustomersPasswordResetPost
       description: |-
-        Use this method to reset a Store-specific Customer's password during their [password reset process](/api/customers-overview#customer-password-reset).
+        Use this method to reset a Store-specific Customer's password during their [password reset process](/api/customers-apis-overview#customer-password-reset).
 
         Resetting the password of the Customer produces the [CustomerPasswordUpdated](ctp:api:type:CustomerPasswordUpdatedMessage) Message with `reset=true`.
 
@@ -15543,7 +16256,7 @@ paths:
       description: |-
         Authenticates a Customer associated with a [Store](ctp:api:type:Store).
 
-        Allows [merging](/api/customers-overview#cart-merge-during-sign-in-and-sign-up) items from an anonymous Cart into the most recently modified active Cart of a Customer.
+        Allows [merging](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up) items from an anonymous Cart into the most recently modified active Cart of a Customer.
         If no active Cart exists, the anonymous Cart becomes the Customer's active Cart.
         If the Customer has multiple active Carts, the anonymous Cart is merged into the most recently modified active Cart.
 
@@ -16563,7 +17276,7 @@ paths:
 
         The Cart must have a shipping address set.
 
-        When creating [B2B Orders](/associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyCarts` [Permission](ctp:api:type:Permission).
+        When creating [B2B Orders](/business-units-and-associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyCarts` [Permission](ctp:api:type:Permission).
 
         If the Cart's `customerId` does not match the [customer:{id}](/scopes#internal-oauth) scope, or the `anonymousId` does not match the [anonymous_id:{id}](/scopes#internal-oauth) scope, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
 
@@ -17532,7 +18245,7 @@ paths:
 
         If omitted in the request body, the [Customer](ctp:api:type:Customer) `stores` field is set to the [Store](ctp:api:type:Store) specified in the path parameter.
 
-        If the Customer has multiple active Carts, the anonymous Cart is [merged](/api/customers-overview#cart-merge-during-sign-in-and-sign-up) into the most recently modified active Cart.
+        If the Customer has multiple active Carts, the anonymous Cart is [merged](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up) into the most recently modified active Cart.
 
         Creating a Customer produces the [CustomerCreated](ctp:api:type:CustomerCreatedMessage) Message.
       requestBody:
@@ -18270,7 +18983,7 @@ paths:
         If the Store has defined some languages, countries, distribution, supply Channels, and/or Product Selection,
         they are used for projections based on [locale](ctp:api:type:ProductProjectionLocales), [price](ctp:api:type:ProductProjectionPrices),
         and [inventory](ctp:api:type:ProductProjectionInventoryEntries).
-        If [ProductSelection](ctp:api:type:ProductSelection) is used, it affects the [availability of the Product](/api/project-configuration-overview#products-available-in-store) in the specified Store.
+        If [ProductSelection](ctp:api:type:ProductSelection) is used, it affects the [availability of the Product](/api/project-configuration-apis-overview#products-available-in-store) in the specified Store.
         If a [ProductTailoring](ctp:api:type:ProductTailoring) exists for the Product with the given `key` and the given Store, this endpoint returns the ProductProjection with tailored data.
 
         By default, this endpoint returns the `current` representation of Products where the `published` flag is `true`.
@@ -18537,7 +19250,7 @@ paths:
         If the Store has defined some languages, countries, distribution, supply Channels, and/or Product Selection,
         they are used for projections based on [locale](ctp:api:type:ProductProjectionLocales), [price](ctp:api:type:ProductProjectionPrices),
         and [inventory](ctp:api:type:ProductProjectionInventoryEntries).
-        If [ProductSelection](ctp:api:type:ProductSelection) is used, it affects the [availability of the Product](/api/project-configuration-overview#products-available-in-store) in the specified Store.
+        If [ProductSelection](ctp:api:type:ProductSelection) is used, it affects the [availability of the Product](/api/project-configuration-apis-overview#products-available-in-store) in the specified Store.
         If a [ProductTailoring](ctp:api:type:ProductTailoring) exists for the Product with the given `key` and the given Store, this endpoint returns the ProductProjection with tailored data.
 
         By default, this endpoint returns the `current` representation of Products where the `published` flag is `true`.
@@ -22904,7 +23617,7 @@ paths:
       description: |-
         Creates an InventoryEntry in the Project. Only one InventoryEntry can be created for a combination of a SKU and a supply channel.
 
-        If quantity limits are provided, existing Line Items that reference a Product Variant with an SKU that matches the Inventory Entry can be affected. For more information, see [Quantity limits](/api/inventory-overview#quantity-limits).
+        If quantity limits are provided, existing Line Items that reference a Product Variant with an SKU that matches the Inventory Entry can be affected. For more information, see [Quantity limits](/api/inventory-apis-overview#quantity-limits).
 
         Produces the [InventoryEntryCreated](ctp:api:type:InventoryEntryCreatedMessage) Message.
       parameters:
@@ -23309,7 +24022,7 @@ paths:
       description: |-
         Authenticates a global Customer.
 
-        Allows [merging](/api/customers-overview#cart-merge-during-sign-in-and-sign-up) items from an anonymous Cart into the most recently modified active Cart of a Customer.
+        Allows [merging](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up) items from an anonymous Cart into the most recently modified active Cart of a Customer.
         If no active Cart exists, the anonymous Cart becomes the Customer's active Cart.
         If the Customer has multiple active Carts, the anonymous Cart is merged into the most recently modified active Cart.
 
@@ -25267,7 +25980,7 @@ paths:
 
         The Cart must have a shipping address set.
 
-        When creating [B2B Orders](/associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyCarts` [Permission](ctp:api:type:Permission).
+        When creating [B2B Orders](/business-units-and-associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyCarts` [Permission](ctp:api:type:Permission).
 
         If the Cart's `customerId` does not match the [customer:{id}](/scopes#internal-oauth) scope, or the `anonymousId` does not match the [anonymous_id:{id}](/scopes#internal-oauth) scope, a [ResourceNotFound](ctp:api:type:ResourceNotFoundError) error is returned.
 
@@ -25342,7 +26055,7 @@ paths:
             - "customer_id:{id}"
       operationId: ByProjectKeyMeOrdersQuotesPost
       description: |-
-        Creates an Order from a [Quote](ctp:api:type:Quote) for the authenticated Customer. To create [B2B Orders](/associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyQuotes` [Permission](ctp:api:type:Permission).
+        Creates an Order from a [Quote](ctp:api:type:Quote) for the authenticated Customer. To create [B2B Orders](/business-units-and-associates-overview#b2b-resources), the Customer must have the `CreateMyOrdersFromMyQuotes` [Permission](ctp:api:type:Permission).
 
         The referenced Quote must have the `Pending` [state](ctp:api:type:QuoteState) and must be valid (not past the `validTo` date); otherwise, an [InvalidOperation](ctp:api:type:InvalidOperationError) error is returned.
 
@@ -33624,7 +34337,7 @@ paths:
             - "view_published_products:{projectKey}"
       operationId: ByProjectKeyProductsGet
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
       parameters:
         - name: where
           in: query
@@ -33803,7 +34516,7 @@ paths:
       operationId: ByProjectKeyProductsPost
       description: |-
         To create a new Product, send a representation that is going to become the initial _staged_ and _current_ representation of the new Product in the catalog.
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, selected Prices will be added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, selected Prices will be added to the response.
         Produces the [ProductCreated](/projects/messages/product-catalog-messages#product-created) Message.
 
         A failed response can return an [OverlappingPriceValidity](ctp:api:type:OverlappingPriceValidityError) error.
@@ -33910,7 +34623,7 @@ paths:
             - "view_products:{projectKey}"
       operationId: ByProjectKeyProductsKeyByKeyGet
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
       parameters:
         - name: priceCurrency
           in: query
@@ -34114,7 +34827,7 @@ paths:
             - "manage_products:{projectKey}"
       operationId: ByProjectKeyProductsKeyByKeyDelete
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
         Produces the [ProductDeleted](/projects/messages/product-catalog-messages#product-deleted) Message.
       parameters:
         - name: priceCurrency
@@ -34327,7 +35040,8 @@ paths:
       operationId: ByProjectKeyProductsSearchPost
       description: |-
         If indexing is in progress or if Product Search is inactive, an [ObjectNotFound](ctp:api:type:ObjectNotFoundError) error is returned.
-        If inactive, you can [reactivate](/api/projects/product-search#activate-the-product-search-api) it.
+        If inactive, you can [reactivate](/api/storefront-search-apis-overview#activate-the-product-search-api) it.
+        If the request uses a Search feature that is not enabled for the Project, a [SearchFeatureNotEnabled](ctp:api:type:SearchFeatureNotEnabledError) error is returned.
       requestBody:
         content:
           application/json:
@@ -34376,7 +35090,7 @@ paths:
             - "view_products:{projectKey}"
       operationId: ByProjectKeyProductsByIDGet
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
       parameters:
         - name: priceCurrency
           in: query
@@ -34487,7 +35201,7 @@ paths:
             - "manage_products:{projectKey}"
       operationId: ByProjectKeyProductsByIDPost
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
 
         A failed response can return a [DuplicatePriceScope](ctp:api:type:DuplicatePriceScopeError), [OverlappingPriceValidity](ctp:api:type:OverlappingPriceValidityError), [DuplicateVariantValues](ctp:api:type:DuplicateVariantValuesError), [DuplicateAttributeValue](ctp:api:type:DuplicateAttributeValueError), or [DuplicateAttributeValues](ctp:api:type:DuplicateAttributeValuesError) error.
       parameters:
@@ -34582,7 +35296,7 @@ paths:
             - "manage_products:{projectKey}"
       operationId: ByProjectKeyProductsByIDDelete
       description: |-
-        If [Product price selection query parameters](/api/pricing-and-discounts-overview#product-price-selection) are provided, the selected Prices are added to the response.
+        If [Product price selection query parameters](/api/projects/productProjections#product-price-selection) are provided, the selected Prices are added to the response.
         Produces the [ProductDeleted](/projects/messages/product-catalog-messages#product-deleted) Message.
       parameters:
         - name: priceCurrency
@@ -44908,7 +45622,7 @@ components:
     oauth_2_0:
       type: oauth2
       description: |
-        HTTP API authorization uses [OAuth2](https://datatracker.ietf.org/doc/html/rfc6750).
+        The commerce platform APIs use [OAuth2](https://datatracker.ietf.org/doc/html/rfc6750) for authorization.
 
         Clients must obtain an access token from the auth service using one of
         the authorization flows described below, before they are able to make authorized requests
@@ -45122,6 +45836,54 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    AgentCustomFieldLabels:
+      type: "object"
+      required:
+        - /^[a-zA-Z0-9_-]{2,36}$/
+      additionalProperties:
+        type: "string"
+    AgentCustomFieldsMisconfiguredWarning:
+      allOf:
+        - $ref: '#/components/schemas/WarningObject'
+        - type: "object"
+          required:
+            - code
+            - fields
+            - message
+            - typeName
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            typeName:
+              type: "string"
+            fields:
+              type: "array"
+              items:
+                type: "string"
+    AgentCustomFieldsNotExtractedWarning:
+      allOf:
+        - $ref: '#/components/schemas/WarningObject'
+        - type: "object"
+          required:
+            - code
+            - fields
+            - message
+            - typeName
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            typeName:
+              type: "string"
+            fields:
+              type: "array"
+              items:
+                type: "string"
+            labels:
+              $ref: '#/components/schemas/AgentCustomFieldLabels'
     AgentExtractionFailedError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -45179,6 +45941,20 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    AgentMissingCurrencyError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
     AgentMissingCustomerEmailError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -45194,6 +45970,20 @@ components:
           additionalProperties:
             type: "string"
     AgentMissingEntityTypeError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    AgentMissingShoppingListNameError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
         - type: "object"
@@ -45249,6 +46039,42 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    AgentProductsNotAvailableError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+            - unavailableProducts
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            unavailableProducts:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/AgentUnavailableProduct'
+          additionalProperties:
+            type: "string"
+    AgentProductsNotAvailableWarning:
+      allOf:
+        - $ref: '#/components/schemas/WarningObject'
+        - type: "object"
+          required:
+            - code
+            - message
+            - unavailableProducts
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            unavailableProducts:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/AgentUnavailableProduct'
     AgentProductsNotFoundError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -45256,11 +46082,16 @@ components:
           required:
             - code
             - message
+            - unresolvedProducts
           properties:
             code:
               type: "string"
             message:
               type: "string"
+            unresolvedProducts:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/AgentUnresolvedProduct'
           additionalProperties:
             type: "string"
     AgentProductsNotFoundWarning:
@@ -45271,6 +46102,7 @@ components:
             - code
             - message
             - products
+            - unresolvedProducts
           properties:
             code:
               type: "string"
@@ -45280,6 +46112,10 @@ components:
               type: "array"
               items:
                 type: "string"
+            unresolvedProducts:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/AgentUnresolvedProduct'
     AgentQuoteRequestCreationFailedError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -45297,6 +46133,26 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    AgentRequiredCustomFieldsMissingWarning:
+      allOf:
+        - $ref: '#/components/schemas/WarningObject'
+        - type: "object"
+          required:
+            - code
+            - fields
+            - message
+            - typeName
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            typeName:
+              type: "string"
+            fields:
+              type: "array"
+              items:
+                type: "string"
     AgentResponsesAuthError:
       allOf:
         - $ref: '#/components/schemas/AuthErrorResponse'
@@ -45366,11 +46222,15 @@ components:
       enum:
         - Cart
         - QuoteRequest
+        - ShoppingList
       x-annotation-package: "Agent"
       x-annotation-enumDescriptions:
         Cart: "Create a [Cart](ctp:api:type:Cart).n"
         QuoteRequest: "Create a [QuoteRequest](ctp:api:type:QuoteRequest). Requires a verified
          [Customer](ctp:api:type:Customer), identified by email.n"
+        ShoppingList: "Create a [ShoppingList](ctp:api:type:ShoppingList). Requires a verified
+         [Customer](ctp:api:type:Customer), identified by email, and a name for the ShoppingList
+         stated in the input.n"
     AgentResponsesPayload:
       type: "object"
       required:
@@ -45387,6 +46247,8 @@ components:
           $ref: '#/components/schemas/BusinessUnitResourceIdentifier'
         store:
           $ref: '#/components/schemas/StoreResourceIdentifier'
+        shoppingList:
+          $ref: '#/components/schemas/ShoppingListResourceIdentifier'
     AgentResponsesQuoteRequestSuccess:
       allOf:
         - $ref: '#/components/schemas/AgentResponsesSuccess'
@@ -45412,7 +46274,6 @@ components:
       required:
         - locale
         - outputType
-        - prompt
       properties:
         outputType:
           $ref: '#/components/schemas/AgentResponsesOutputType'
@@ -45424,6 +46285,25 @@ components:
           $ref: '#/components/schemas/BusinessUnitResourceIdentifier'
         store:
           $ref: '#/components/schemas/StoreResourceIdentifier'
+        shoppingList:
+          $ref: '#/components/schemas/ShoppingListResourceIdentifier'
+    AgentResponsesShoppingListSuccess:
+      allOf:
+        - $ref: '#/components/schemas/AgentResponsesSuccess'
+        - type: "object"
+          required:
+            - entity
+          properties:
+            entityType:
+              $ref: '#/components/schemas/AgentResponsesOutputType'
+            warnings:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/WarningObject'
+            threadId:
+              type: "string"
+            entity:
+              $ref: '#/components/schemas/ShoppingList'
     AgentResponsesSuccess:
       type: "object"
       discriminator:
@@ -45431,6 +46311,7 @@ components:
         mapping:
           Cart: '#/components/schemas/AgentResponsesCartSuccess'
           QuoteRequest: '#/components/schemas/AgentResponsesQuoteRequestSuccess'
+          ShoppingList: '#/components/schemas/AgentResponsesShoppingListSuccess'
       required:
         - entityType
         - threadId
@@ -45443,6 +46324,34 @@ components:
             $ref: '#/components/schemas/WarningObject'
         threadId:
           type: "string"
+    AgentShoppingListCreationFailedError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    AgentShoppingListUnresolvedError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
     AgentStoreAmbiguousError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -45485,6 +46394,47 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    AgentUnavailableProduct:
+      type: "object"
+      required:
+        - products
+        - sku
+      properties:
+        sku:
+          type: "string"
+        products:
+          type: "array"
+          items:
+            type: "string"
+    AgentUnresolvedProduct:
+      type: "object"
+      required:
+        - identifiers
+        - product
+      properties:
+        product:
+          type: "string"
+        identifiers:
+          type: "array"
+          items:
+            type: "string"
+        reason:
+          $ref: '#/components/schemas/AgentUnresolvedProductReason'
+    AgentUnresolvedProductReason:
+      type: "string"
+      enum:
+        - Deactivated
+        - NoSku
+        - TextLineItem
+        - Unpriced
+      x-annotation-package: "Agent"
+      x-annotation-enumDescriptions:
+        Deactivated: "The Product of the line is deactivated, so the line was skipped before
+         any search.n"
+        NoSku: "The line has no SKU, so it was skipped before any search.n"
+        TextLineItem: "The line is a Text Line Item, not a Product, so it was skipped before
+         any search.n"
+        Unpriced: "The line has no price, so it was skipped before any search.n"
     GraphQLAgentBusinessUnitAmbiguousError:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
@@ -45551,6 +46501,17 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    GraphQLAgentMissingCurrencyError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
     GraphQLAgentMissingCustomerEmailError:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
@@ -45563,6 +46524,17 @@ components:
           additionalProperties:
             type: "string"
     GraphQLAgentMissingEntityTypeError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    GraphQLAgentMissingShoppingListNameError:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
         - type: "object"
@@ -45628,6 +46600,28 @@ components:
             code:
               type: "string"
             cartId:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    GraphQLAgentShoppingListCreationFailedError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    GraphQLAgentShoppingListUnresolvedError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
               type: "string"
           additionalProperties:
             type: "string"
@@ -47282,7 +48276,7 @@ components:
         Active: "The Business Unit can be used in Carts, Orders, Quote Requests, and Quotes
          and can be edited.n"
         Inactive: "The Business Unit cannot be used in Carts, Orders, Quote Requests, and
-         Quotes and can only be edited using the [general endpoint](/api/associates-overview#through-the-general-endpoints).n
+         Quotes and can only be edited using the [general endpoint](/api/business-units-and-associates-apis-overview#through-the-general-endpoints).n
         Status doesn't affect inheritance. Even if a parent unit is inactive, its children
          remain active and can inherit role assignments.n"
     BusinessUnitStoreMode:
@@ -48823,6 +49817,52 @@ components:
             validUntil:
               type: "string"
               format: "datetime"
+    AbsoluteAllocation:
+      allOf:
+        - $ref: '#/components/schemas/Allocation'
+        - type: "object"
+          required:
+            - amount
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/HighPrecisionMoney'
+    AbsoluteAllocationDraft:
+      allOf:
+        - $ref: '#/components/schemas/AllocationDraft'
+        - type: "object"
+          required:
+            - amount
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/HighPrecisionMoneyDraft'
+    Allocation:
+      type: "object"
+      discriminator:
+        propertyName: type
+        mapping:
+          Absolute: '#/components/schemas/AbsoluteAllocation'
+          Relative: '#/components/schemas/RelativeAllocation'
+      required:
+        - type
+      properties:
+        type:
+          type: "string"
+    AllocationDraft:
+      type: "object"
+      discriminator:
+        propertyName: type
+        mapping:
+          Absolute: '#/components/schemas/AbsoluteAllocationDraft'
+          Relative: '#/components/schemas/RelativeAllocationDraft'
+      required:
+        - type
+      properties:
+        type:
+          type: "string"
     BestDeal:
       allOf:
         - $ref: '#/components/schemas/DiscountTypeCombination'
@@ -48964,6 +50004,8 @@ components:
               $ref: '#/components/schemas/CartOrigin'
             custom:
               $ref: '#/components/schemas/CustomFields'
+            recurringPaymentConfiguration:
+              $ref: '#/components/schemas/RecurringPaymentConfiguration'
             discountTypeCombination:
               $ref: '#/components/schemas/DiscountTypeCombination'
             lock:
@@ -49202,6 +50244,7 @@ components:
           addItemShippingAddress: '#/components/schemas/CartAddItemShippingAddressAction'
           addLineItem: '#/components/schemas/CartAddLineItemAction'
           addPayment: '#/components/schemas/CartAddPaymentAction'
+          addRecurringPaymentAllocation: '#/components/schemas/CartAddRecurringPaymentAllocationAction'
           addShippingMethod: '#/components/schemas/CartAddShippingMethodAction'
           addShoppingList: '#/components/schemas/CartAddShoppingListAction'
           applyDeltaToCustomLineItemShippingDetailsTargets: '#/components/schemas/CartApplyDeltaToCustomLineItemShippingDetailsTargetsAction'
@@ -49223,6 +50266,7 @@ components:
           removeItemShippingAddress: '#/components/schemas/CartRemoveItemShippingAddressAction'
           removeLineItem: '#/components/schemas/CartRemoveLineItemAction'
           removePayment: '#/components/schemas/CartRemovePaymentAction'
+          removeRecurringPaymentAllocation: '#/components/schemas/CartRemoveRecurringPaymentAllocationAction'
           removeShippingMethod: '#/components/schemas/CartRemoveShippingMethodAction'
           setAnonymousId: '#/components/schemas/CartSetAnonymousIdAction'
           setBillingAddress: '#/components/schemas/CartSetBillingAddressAction'
@@ -49263,6 +50307,8 @@ components:
           setLineItemTotalPrice: '#/components/schemas/CartSetLineItemTotalPriceAction'
           setLocale: '#/components/schemas/CartSetLocaleAction'
           setPurchaseOrderNumber: '#/components/schemas/CartSetPurchaseOrderNumberAction'
+          setRecurringPaymentConfiguration: '#/components/schemas/CartSetRecurringPaymentConfigurationAction'
+          setRecurringPaymentStrategy: '#/components/schemas/CartSetRecurringPaymentStrategyAction'
           setReservationExpirationInMinutes: '#/components/schemas/CartSetReservationExpirationInMinutesAction'
           setShippingAddress: '#/components/schemas/CartSetShippingAddressAction'
           setShippingAddressCustomField: '#/components/schemas/CartSetShippingAddressCustomFieldAction'
@@ -49881,7 +50927,7 @@ components:
         - ExternalTotal
       x-annotation-package: "Cart"
       x-annotation-enumDescriptions:
-        Platform: "The price is [selected](/api/pricing-and-discounts-overview#line-item-price-selection)
+        Platform: "The price is [selected](/api/pricing-and-discounts-apis-overview#line-item-price-selection)
          from the Product Variant.nThis is the default mode.n"
         ExternalPrice: "The Line Item price is set externally.nCart Discounts can apply to
          Line Items with this price mode.nAll update actions that change the quantity
@@ -49933,6 +50979,90 @@ components:
           type: "string"
         taxedPrice:
           $ref: '#/components/schemas/TaxedItemPrice'
+    PaymentAllocationDraft:
+      type: "object"
+      required:
+        - allocation
+        - id
+        - paymentMethod
+      properties:
+        id:
+          type: "string"
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodReference'
+        allocation:
+          $ref: '#/components/schemas/AllocationDraft'
+    PaymentStrategy:
+      type: "string"
+      enum:
+        - Checkout
+      x-annotation-package: "Cart"
+      x-beta: true
+      x-annotation-enumDescriptions:
+        Checkout: "Payment is collected by [commercetools Checkout](/checkout/overview) before
+         the Order is created. If the payment fails, no Order is created and the Recurring
+         Order transitions to the `Failed` [RecurringOrderState](ctp:api:type:RecurringOrderState).n"
+    RecurringPaymentAllocation:
+      type: "object"
+      required:
+        - allocation
+        - id
+        - paymentMethod
+      properties:
+        id:
+          type: "string"
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodReference'
+        allocation:
+          $ref: '#/components/schemas/Allocation'
+    RecurringPaymentConfiguration:
+      type: "object"
+      required:
+        - paymentAllocations
+        - paymentStrategy
+      properties:
+        paymentStrategy:
+          $ref: '#/components/schemas/PaymentStrategy'
+        paymentAllocations:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPaymentAllocation'
+    RecurringPaymentConfigurationDraft:
+      type: "object"
+      required:
+        - paymentAllocations
+        - paymentStrategy
+      properties:
+        paymentStrategy:
+          $ref: '#/components/schemas/PaymentStrategy'
+        paymentAllocations:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/PaymentAllocationDraft'
+    RelativeAllocation:
+      allOf:
+        - $ref: '#/components/schemas/Allocation'
+        - type: "object"
+          required:
+            - percentage
+          properties:
+            type:
+              type: "string"
+            percentage:
+              type: "integer"
+              format: "int32"
+    RelativeAllocationDraft:
+      allOf:
+        - $ref: '#/components/schemas/AllocationDraft'
+        - type: "object"
+          required:
+            - percentage
+          properties:
+            type:
+              type: "string"
+            percentage:
+              type: "integer"
+              format: "int32"
     ReplicaCartDraft:
       type: "object"
       required:
@@ -50391,6 +51521,23 @@ components:
               type: "string"
             payment:
               $ref: '#/components/schemas/PaymentResourceIdentifier'
+    CartAddRecurringPaymentAllocationAction:
+      allOf:
+        - $ref: '#/components/schemas/CartUpdateAction'
+        - type: "object"
+          required:
+            - allocation
+            - id
+            - paymentMethod
+          properties:
+            action:
+              type: "string"
+            id:
+              type: "string"
+            paymentMethod:
+              $ref: '#/components/schemas/PaymentMethodReference'
+            allocation:
+              $ref: '#/components/schemas/AllocationDraft'
     CartAddShippingMethodAction:
       allOf:
         - $ref: '#/components/schemas/CartUpdateAction'
@@ -50681,6 +51828,17 @@ components:
               type: "string"
             payment:
               $ref: '#/components/schemas/PaymentResourceIdentifier'
+    CartRemoveRecurringPaymentAllocationAction:
+      allOf:
+        - $ref: '#/components/schemas/CartUpdateAction'
+        - type: "object"
+          required:
+            - id
+          properties:
+            action:
+              type: "string"
+            id:
+              type: "string"
     CartRemoveShippingMethodAction:
       allOf:
         - $ref: '#/components/schemas/CartUpdateAction'
@@ -51184,6 +52342,26 @@ components:
               type: "string"
             purchaseOrderNumber:
               type: "string"
+    CartSetRecurringPaymentConfigurationAction:
+      allOf:
+        - $ref: '#/components/schemas/CartUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            recurringPaymentConfiguration:
+              $ref: '#/components/schemas/RecurringPaymentConfigurationDraft'
+    CartSetRecurringPaymentStrategyAction:
+      allOf:
+        - $ref: '#/components/schemas/CartUpdateAction'
+        - type: "object"
+          required:
+            - paymentStrategy
+          properties:
+            action:
+              type: "string"
+            paymentStrategy:
+              $ref: '#/components/schemas/PaymentStrategy'
     CartSetReservationExpirationInMinutesAction:
       allOf:
         - $ref: '#/components/schemas/CartUpdateAction'
@@ -51338,6 +52516,7 @@ components:
             - name
             - orderHint
             - slug
+            - stores
             - version
           properties:
             id:
@@ -51385,6 +52564,14 @@ components:
                 $ref: '#/components/schemas/Asset'
             key:
               type: "string"
+            stores:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/StoreKeyReference'
+            warnings:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/WarningObject'
     CategoryDraft:
       type: "object"
       required:
@@ -51417,6 +52604,10 @@ components:
             $ref: '#/components/schemas/AssetDraft'
         key:
           type: "string"
+        stores:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/StoreResourceIdentifier'
     CategoryPagedQueryResponse:
       type: "object"
       required:
@@ -51485,6 +52676,8 @@ components:
         propertyName: action
         mapping:
           addAsset: '#/components/schemas/CategoryAddAssetAction'
+          addStore: '#/components/schemas/CategoryAddStoreAction'
+          addStoreWithDescendants: '#/components/schemas/CategoryAddStoreWithDescendantsAction'
           changeAssetName: '#/components/schemas/CategoryChangeAssetNameAction'
           changeAssetOrder: '#/components/schemas/CategoryChangeAssetOrderAction'
           changeName: '#/components/schemas/CategoryChangeNameAction'
@@ -51492,6 +52685,8 @@ components:
           changeParent: '#/components/schemas/CategoryChangeParentAction'
           changeSlug: '#/components/schemas/CategoryChangeSlugAction'
           removeAsset: '#/components/schemas/CategoryRemoveAssetAction'
+          removeStore: '#/components/schemas/CategoryRemoveStoreAction'
+          removeStoreWithDescendants: '#/components/schemas/CategoryRemoveStoreWithDescendantsAction'
           setAssetCustomField: '#/components/schemas/CategorySetAssetCustomFieldAction'
           setAssetCustomType: '#/components/schemas/CategorySetAssetCustomTypeAction'
           setAssetDescription: '#/components/schemas/CategorySetAssetDescriptionAction'
@@ -51506,6 +52701,8 @@ components:
           setMetaDescription: '#/components/schemas/CategorySetMetaDescriptionAction'
           setMetaKeywords: '#/components/schemas/CategorySetMetaKeywordsAction'
           setMetaTitle: '#/components/schemas/CategorySetMetaTitleAction'
+          setStores: '#/components/schemas/CategorySetStoresAction'
+          setStoresWithDescendants: '#/components/schemas/CategorySetStoresWithDescendantsAction'
       required:
         - action
       properties:
@@ -51525,6 +52722,28 @@ components:
             position:
               type: "integer"
               format: "int32"
+    CategoryAddStoreAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - store
+          properties:
+            action:
+              type: "string"
+            store:
+              $ref: '#/components/schemas/StoreResourceIdentifier'
+    CategoryAddStoreWithDescendantsAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - store
+          properties:
+            action:
+              type: "string"
+            store:
+              $ref: '#/components/schemas/StoreResourceIdentifier'
     CategoryChangeAssetNameAction:
       allOf:
         - $ref: '#/components/schemas/CategoryUpdateAction'
@@ -51608,6 +52827,28 @@ components:
               type: "string"
             assetKey:
               type: "string"
+    CategoryRemoveStoreAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - store
+          properties:
+            action:
+              type: "string"
+            store:
+              $ref: '#/components/schemas/StoreResourceIdentifier'
+    CategoryRemoveStoreWithDescendantsAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - store
+          properties:
+            action:
+              type: "string"
+            store:
+              $ref: '#/components/schemas/StoreResourceIdentifier'
     CategorySetAssetCustomFieldAction:
       allOf:
         - $ref: '#/components/schemas/CategoryUpdateAction'
@@ -51776,6 +53017,32 @@ components:
               type: "string"
             metaTitle:
               $ref: '#/components/schemas/LocalizedString'
+    CategorySetStoresAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - stores
+          properties:
+            action:
+              type: "string"
+            stores:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/StoreResourceIdentifier'
+    CategorySetStoresWithDescendantsAction:
+      allOf:
+        - $ref: '#/components/schemas/CategoryUpdateAction'
+        - type: "object"
+          required:
+            - stores
+          properties:
+            action:
+              type: "string"
+            stores:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/StoreResourceIdentifier'
     Channel:
       allOf:
         - $ref: '#/components/schemas/BaseResource'
@@ -51904,7 +53171,7 @@ components:
         InventorySupply: "Channel can be used to track inventory entries (for example, Channels
          with this role can be treated as warehouses).n"
         ProductDistribution: "Channel can be used to expose Products to a specific distribution
-         Channel.nThe Channel can be used by a Cart to [select](/api/pricing-and-discounts-overview#line-item-price-selection)
+         Channel.nThe Channel can be used by a Cart to [select](/api/pricing-and-discounts-apis-overview#line-item-price-selection)
          a Product Price.n"
         OrderExport: "Channel identifies a synchronization destination used when storing export
          information in [SyncInfo](ctp:api:type:SyncInfo).nYou can reference it with [Update
@@ -52296,10 +53563,19 @@ components:
       enum:
         - Import
         - Export
+        - IntakeAgent
+        - PromotionsAgent
+        - ManagedCommerceMCP
+        - ProductEnrichmentAgent
       x-annotation-package: "Common"
       x-annotation-enumDescriptions:
         Import: "Resource was created or updated during import."
         Export: "Resource was created or updated during export."
+        IntakeAgent: "Resource was created or updated by Intake."
+        PromotionsAgent: "Resource was created or updated by Promotions Agent."
+        ManagedCommerceMCP: "Resource was created or updated through the Managed Commerce
+         MCP."
+        ProductEnrichmentAgent: "Resource was created or updated by Product Enrichment Agent."
     BaseAddress:
       type: "object"
       required:
@@ -52409,6 +53685,8 @@ components:
     ClientLogging:
       type: "object"
       properties:
+        isPlatformClient:
+          type: "boolean"
         clientId:
           type: "string"
         externalUserId:
@@ -52426,6 +53704,8 @@ components:
         - $ref: '#/components/schemas/ClientLogging'
         - type: "object"
           properties:
+            isPlatformClient:
+              type: "boolean"
             clientId:
               type: "string"
             externalUserId:
@@ -52572,6 +53852,8 @@ components:
         - $ref: '#/components/schemas/ClientLogging'
         - type: "object"
           properties:
+            isPlatformClient:
+              type: "boolean"
             clientId:
               type: "string"
             externalUserId:
@@ -53382,8 +54664,8 @@ components:
       x-annotation-package: "Customer"
       x-annotation-enumDescriptions:
         MergeWithExistingCustomerCart: "The content of an anonymous [Cart is merged during
-         sign-in](/api/customers-overview#cart-merge-during-sign-in-and-sign-up) with the
-         Customer's most recently modified active Cart.n"
+         sign-in](/api/customers-apis-overview#cart-merge-during-sign-in-and-sign-up) with
+         the Customer's most recently modified active Cart.n"
         UseAsNewActiveCustomerCart: "Uses the anonymous Cart as the new active Customer Cart,
          replacing the existing one. No items from the previous active Cart are merged.n"
     AuthenticationMode:
@@ -55316,13 +56598,18 @@ components:
           ExtractionFailed: '#/components/schemas/AgentExtractionFailedError'
           FeatureDisabled: '#/components/schemas/AgentFeatureDisabledError'
           MissingCountry: '#/components/schemas/AgentMissingCountryError'
+          MissingCurrency: '#/components/schemas/AgentMissingCurrencyError'
           MissingCustomerEmail: '#/components/schemas/AgentMissingCustomerEmailError'
           MissingEntityType: '#/components/schemas/AgentMissingEntityTypeError'
+          MissingShoppingListName: '#/components/schemas/AgentMissingShoppingListNameError'
           NoLineItemsExtracted: '#/components/schemas/AgentNoLineItemsExtractedError'
           OutOfScope: '#/components/schemas/AgentOutOfScopeError'
           ProductSearchNotEnabled: '#/components/schemas/AgentProductSearchNotEnabledError'
+          ProductsNotAvailable: '#/components/schemas/AgentProductsNotAvailableError'
           ProductsNotFound: '#/components/schemas/AgentProductsNotFoundError'
           QuoteRequestCreationFailed: '#/components/schemas/AgentQuoteRequestCreationFailedError'
+          ShoppingListCreationFailed: '#/components/schemas/AgentShoppingListCreationFailedError'
+          ShoppingListUnresolved: '#/components/schemas/AgentShoppingListUnresolvedError'
           StoreAmbiguous: '#/components/schemas/AgentStoreAmbiguousError'
           StoreDistributionChannelsUnsupported: '#/components/schemas/AgentStoreDistributionChannelsUnsupportedError'
           StoreUnresolved: '#/components/schemas/AgentStoreUnresolvedError'
@@ -55376,6 +56663,7 @@ components:
           InvalidOperation: '#/components/schemas/InvalidOperationError'
           InvalidSubject: '#/components/schemas/InvalidSubjectError'
           invalid_token: '#/components/schemas/InvalidTokenError'
+          LanguageNotConfigured: '#/components/schemas/LanguageNotConfiguredError'
           LanguageUsedInStores: '#/components/schemas/LanguageUsedInStoresError'
           LineItemQuantityAboveLimit: '#/components/schemas/LineItemQuantityAboveLimitError'
           LineItemQuantityBelowLimit: '#/components/schemas/LineItemQuantityBelowLimitError'
@@ -55410,12 +56698,14 @@ components:
           SearchDeactivated: '#/components/schemas/SearchDeactivatedError'
           SearchExecutionFailure: '#/components/schemas/SearchExecutionFailureError'
           SearchFacetPathNotFound: '#/components/schemas/SearchFacetPathNotFoundError'
+          SearchFeatureNotEnabled: '#/components/schemas/SearchFeatureNotEnabledError'
           SearchIndexingInProgress: '#/components/schemas/SearchIndexingInProgressError'
           SearchNotReady: '#/components/schemas/SearchNotReadyError'
           SemanticError: '#/components/schemas/SemanticErrorError'
           ShippingMethodDoesNotMatchCart: '#/components/schemas/ShippingMethodDoesNotMatchCartError'
           StoreCartDiscountsLimitReached: '#/components/schemas/StoreCartDiscountsLimitReachedError'
           SyntaxError: '#/components/schemas/SyntaxErrorError'
+          TooManyRequests: '#/components/schemas/TooManyRequestsError'
           Unauthorized: '#/components/schemas/UnauthorizedError'
           ValidityLockConflict: '#/components/schemas/ValidityLockConflictError'
       required:
@@ -55874,6 +57164,20 @@ components:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
         - type: "object"
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    LanguageNotConfiguredError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
           properties:
             code:
               type: "string"
@@ -56507,6 +57811,20 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    SearchFeatureNotEnabledError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
     SearchIndexingInProgressError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -56583,6 +57901,20 @@ components:
           additionalProperties:
             type: "string"
     SyntaxErrorError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    TooManyRequestsError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
         - type: "object"
@@ -57085,13 +58417,17 @@ components:
           ExtractionFailed: '#/components/schemas/GraphQLAgentExtractionFailedError'
           FeatureDisabled: '#/components/schemas/GraphQLAgentFeatureDisabledError'
           MissingCountry: '#/components/schemas/GraphQLAgentMissingCountryError'
+          MissingCurrency: '#/components/schemas/GraphQLAgentMissingCurrencyError'
           MissingCustomerEmail: '#/components/schemas/GraphQLAgentMissingCustomerEmailError'
           MissingEntityType: '#/components/schemas/GraphQLAgentMissingEntityTypeError'
+          MissingShoppingListName: '#/components/schemas/GraphQLAgentMissingShoppingListNameError'
           NoLineItemsExtracted: '#/components/schemas/GraphQLAgentNoLineItemsExtractedError'
           OutOfScope: '#/components/schemas/GraphQLAgentOutOfScopeError'
           ProductSearchNotEnabled: '#/components/schemas/GraphQLAgentProductSearchNotEnabledError'
           ProductsNotFound: '#/components/schemas/GraphQLAgentProductsNotFoundError'
           QuoteRequestCreationFailed: '#/components/schemas/GraphQLAgentQuoteRequestCreationFailedError'
+          ShoppingListCreationFailed: '#/components/schemas/GraphQLAgentShoppingListCreationFailedError'
+          ShoppingListUnresolved: '#/components/schemas/GraphQLAgentShoppingListUnresolvedError'
           StoreAmbiguous: '#/components/schemas/GraphQLAgentStoreAmbiguousError'
           StoreDistributionChannelsUnsupported: '#/components/schemas/GraphQLAgentStoreDistributionChannelsUnsupportedError'
           StoreUnresolved: '#/components/schemas/GraphQLAgentStoreUnresolvedError'
@@ -57145,6 +58481,7 @@ components:
           InvalidOperation: '#/components/schemas/GraphQLInvalidOperationError'
           InvalidSubject: '#/components/schemas/GraphQLInvalidSubjectError'
           invalid_token: '#/components/schemas/GraphQLInvalidTokenError'
+          LanguageNotConfigured: '#/components/schemas/GraphQLLanguageNotConfiguredError'
           LanguageUsedInStores: '#/components/schemas/GraphQLLanguageUsedInStoresError'
           LineItemQuantityAboveLimit: '#/components/schemas/GraphQLLineItemQuantityAboveLimitError'
           LineItemQuantityBelowLimit: '#/components/schemas/GraphQLLineItemQuantityBelowLimitError'
@@ -57179,12 +58516,14 @@ components:
           SearchDeactivated: '#/components/schemas/GraphQLSearchDeactivatedError'
           SearchExecutionFailure: '#/components/schemas/GraphQLSearchExecutionFailureError'
           SearchFacetPathNotFound: '#/components/schemas/GraphQLSearchFacetPathNotFoundError'
+          SearchFeatureNotEnabled: '#/components/schemas/GraphQLSearchFeatureNotEnabledError'
           SearchIndexingInProgress: '#/components/schemas/GraphQLSearchIndexingInProgressError'
           SearchNotReady: '#/components/schemas/GraphQLSearchNotReadyError'
           SemanticError: '#/components/schemas/GraphQLSemanticErrorError'
           ShippingMethodDoesNotMatchCart: '#/components/schemas/GraphQLShippingMethodDoesNotMatchCartError'
           StoreCartDiscountsLimitReached: '#/components/schemas/GraphQLStoreCartDiscountsLimitReachedError'
           SyntaxError: '#/components/schemas/GraphQLSyntaxErrorError'
+          TooManyRequests: '#/components/schemas/GraphQLTooManyRequestsError'
           Unauthorized: '#/components/schemas/GraphQLUnauthorizedError'
           ValidityLockConflict: '#/components/schemas/GraphQLValidityLockConflictError'
       required:
@@ -57536,6 +58875,17 @@ components:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
         - type: "object"
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    GraphQLLanguageNotConfiguredError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
           properties:
             code:
               type: "string"
@@ -58065,6 +59415,17 @@ components:
               type: "string"
           additionalProperties:
             type: "string"
+    GraphQLSearchFeatureNotEnabledError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
     GraphQLSearchIndexingInProgressError:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
@@ -58126,6 +59487,17 @@ components:
           additionalProperties:
             type: "string"
     GraphQLSyntaxErrorError:
+      allOf:
+        - $ref: '#/components/schemas/GraphQLErrorObject'
+        - type: "object"
+          required:
+            - code
+          properties:
+            code:
+              type: "string"
+          additionalProperties:
+            type: "string"
+    GraphQLTooManyRequestsError:
       allOf:
         - $ref: '#/components/schemas/GraphQLErrorObject'
         - type: "object"
@@ -67553,6 +68925,7 @@ components:
               RecurringOrderExpiresAtSet: '#/components/schemas/RecurringOrderExpiresAtSetMessage'
               RecurringOrderFailed: '#/components/schemas/RecurringOrderFailedMessage'
               RecurringOrderKeySet: '#/components/schemas/RecurringOrderKeySetMessage'
+              RecurringOrderNowRequested: '#/components/schemas/RecurringOrderNowRequestedMessage'
               RecurringOrderScheduleSet: '#/components/schemas/RecurringOrderScheduleSetMessage'
               RecurringOrderStartsAtSet: '#/components/schemas/RecurringOrderStartsAtSetMessage'
               RecurringOrderStateChanged: '#/components/schemas/RecurringOrderStateChangedMessage'
@@ -67760,7 +69133,7 @@ components:
               $ref: '#/components/schemas/UserProvidedIdentifiers'
             businessUnit:
               $ref: '#/components/schemas/BusinessUnitKeyReference'
-            oldbusinessUnit:
+            oldBusinessUnit:
               $ref: '#/components/schemas/BusinessUnitKeyReference'
     OrderCreatedFromRecurringOrderMessage:
       allOf:
@@ -73332,6 +74705,45 @@ components:
               type: "string"
             oldKey:
               type: "string"
+    RecurringOrderNowRequestedMessage:
+      allOf:
+        - $ref: '#/components/schemas/Message'
+        - type: "object"
+          required:
+            - requestedAt
+          properties:
+            id:
+              type: "string"
+            version:
+              type: "integer"
+              format: "int64"
+            createdAt:
+              type: "string"
+              format: "datetime"
+            lastModifiedAt:
+              type: "string"
+              format: "datetime"
+            lastModifiedBy:
+              $ref: '#/components/schemas/LastModifiedBy'
+            createdBy:
+              $ref: '#/components/schemas/CreatedBy'
+            sequenceNumber:
+              type: "integer"
+              format: "int64"
+            resource:
+              $ref: '#/components/schemas/Reference'
+            resourceVersion:
+              type: "integer"
+              format: "int64"
+            type:
+              type: "string"
+            resourceUserProvidedIdentifiers:
+              $ref: '#/components/schemas/UserProvidedIdentifiers'
+            requestedAt:
+              type: "string"
+              format: "datetime"
+            reason:
+              type: "string"
     RecurringOrderScheduleSetMessage:
       allOf:
         - $ref: '#/components/schemas/Message'
@@ -77657,6 +79069,7 @@ components:
           RecurringOrderExpiresAtSet: '#/components/schemas/RecurringOrderExpiresAtSetMessagePayload'
           RecurringOrderFailed: '#/components/schemas/RecurringOrderFailedMessagePayload'
           RecurringOrderKeySet: '#/components/schemas/RecurringOrderKeySetMessagePayload'
+          RecurringOrderNowRequested: '#/components/schemas/RecurringOrderNowRequestedMessagePayload'
           RecurringOrderScheduleSet: '#/components/schemas/RecurringOrderScheduleSetMessagePayload'
           RecurringOrderStartsAtSet: '#/components/schemas/RecurringOrderStartsAtSetMessagePayload'
           RecurringOrderStateChanged: '#/components/schemas/RecurringOrderStateChangedMessagePayload'
@@ -77738,7 +79151,7 @@ components:
               type: "string"
             businessUnit:
               $ref: '#/components/schemas/BusinessUnitKeyReference'
-            oldbusinessUnit:
+            oldBusinessUnit:
               $ref: '#/components/schemas/BusinessUnitKeyReference'
     OrderCreatedFromRecurringOrderMessagePayload:
       allOf:
@@ -79789,6 +81202,20 @@ components:
             key:
               type: "string"
             oldKey:
+              type: "string"
+    RecurringOrderNowRequestedMessagePayload:
+      allOf:
+        - $ref: '#/components/schemas/MessagePayload'
+        - type: "object"
+          required:
+            - requestedAt
+          properties:
+            type:
+              type: "string"
+            requestedAt:
+              type: "string"
+              format: "datetime"
+            reason:
               type: "string"
     RecurringOrderScheduleSetMessagePayload:
       allOf:
@@ -82996,6 +84423,10 @@ components:
           $ref: '#/components/schemas/TaxRate'
         taxedPrice:
           $ref: '#/components/schemas/TaxedPriceDraft'
+        priceMode:
+          $ref: '#/components/schemas/LineItemPriceMode'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
         distributionChannel:
           $ref: '#/components/schemas/ChannelResourceIdentifier'
         supplyChannel:
@@ -85608,6 +87039,8 @@ components:
             validUntil:
               type: "string"
               format: "datetime"
+            custom:
+              $ref: '#/components/schemas/CustomFields'
     ProductDiscountDraft:
       type: "object"
       required:
@@ -85637,6 +87070,8 @@ components:
         validUntil:
           type: "string"
           format: "datetime"
+        custom:
+          $ref: '#/components/schemas/CustomFieldsDraft'
     ProductDiscountMatchQuery:
       type: "object"
       required:
@@ -85726,6 +87161,8 @@ components:
           changePredicate: '#/components/schemas/ProductDiscountChangePredicateAction'
           changeSortOrder: '#/components/schemas/ProductDiscountChangeSortOrderAction'
           changeValue: '#/components/schemas/ProductDiscountChangeValueAction'
+          setCustomField: '#/components/schemas/ProductDiscountSetCustomFieldAction'
+          setCustomType: '#/components/schemas/ProductDiscountSetCustomTypeAction'
           setDescription: '#/components/schemas/ProductDiscountSetDescriptionAction'
           setKey: '#/components/schemas/ProductDiscountSetKeyAction'
           setValidFrom: '#/components/schemas/ProductDiscountSetValidFromAction'
@@ -85743,6 +87180,7 @@ components:
         mapping:
           absolute: '#/components/schemas/ProductDiscountValueAbsolute'
           external: '#/components/schemas/ProductDiscountValueExternal'
+          fixed: '#/components/schemas/ProductDiscountValueFixed'
           relative: '#/components/schemas/ProductDiscountValueRelative'
       required:
         - type
@@ -85782,6 +87220,7 @@ components:
         mapping:
           absolute: '#/components/schemas/ProductDiscountValueAbsoluteDraft'
           external: '#/components/schemas/ProductDiscountValueExternalDraft'
+          fixed: '#/components/schemas/ProductDiscountValueFixedDraft'
           relative: '#/components/schemas/ProductDiscountValueRelativeDraft'
       required:
         - type
@@ -85802,6 +87241,32 @@ components:
           properties:
             type:
               type: "string"
+    ProductDiscountValueFixed:
+      allOf:
+        - $ref: '#/components/schemas/ProductDiscountValue'
+        - type: "object"
+          required:
+            - money
+          properties:
+            type:
+              type: "string"
+            money:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/TypedMoney'
+    ProductDiscountValueFixedDraft:
+      allOf:
+        - $ref: '#/components/schemas/ProductDiscountValueDraft'
+        - type: "object"
+          required:
+            - money
+          properties:
+            type:
+              type: "string"
+            money:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/TypedMoneyDraft'
     ProductDiscountValueRelative:
       allOf:
         - $ref: '#/components/schemas/ProductDiscountValue'
@@ -85881,6 +87346,30 @@ components:
               type: "string"
             value:
               $ref: '#/components/schemas/ProductDiscountValueDraft'
+    ProductDiscountSetCustomFieldAction:
+      allOf:
+        - $ref: '#/components/schemas/ProductDiscountUpdateAction'
+        - type: "object"
+          required:
+            - name
+          properties:
+            action:
+              type: "string"
+            name:
+              type: "string"
+            value:
+              {}
+    ProductDiscountSetCustomTypeAction:
+      allOf:
+        - $ref: '#/components/schemas/ProductDiscountUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            type:
+              $ref: '#/components/schemas/TypeResourceIdentifier'
+            fields:
+              $ref: '#/components/schemas/FieldContainer'
     ProductDiscountSetDescriptionAction:
       allOf:
         - $ref: '#/components/schemas/ProductDiscountUpdateAction'
@@ -87641,6 +89130,7 @@ components:
         - label
         - level
         - name
+        - savedToLineItem
         - type
       properties:
         type:
@@ -87660,6 +89150,8 @@ components:
         inputHint:
           $ref: '#/components/schemas/TextInputHint'
         isSearchable:
+          type: "boolean"
+        savedToLineItem:
           type: "boolean"
     AttributeDefinitionDraft:
       type: "object"
@@ -87686,6 +89178,8 @@ components:
         inputHint:
           $ref: '#/components/schemas/TextInputHint'
         isSearchable:
+          type: "boolean"
+        savedToLineItem:
           type: "boolean"
     AttributeEnumType:
       allOf:
@@ -88017,6 +89511,7 @@ components:
           removeEnumValues: '#/components/schemas/ProductTypeRemoveEnumValuesAction'
           setInputTip: '#/components/schemas/ProductTypeSetInputTipAction'
           setKey: '#/components/schemas/ProductTypeSetKeyAction'
+          setSavedToLineItem: '#/components/schemas/ProductTypeSetSavedToLineItemAction'
       required:
         - action
       properties:
@@ -88314,6 +89809,20 @@ components:
               type: "string"
             key:
               type: "string"
+    ProductTypeSetSavedToLineItemAction:
+      allOf:
+        - $ref: '#/components/schemas/ProductTypeUpdateAction'
+        - type: "object"
+          required:
+            - attributeName
+            - savedToLineItem
+          properties:
+            action:
+              type: "string"
+            attributeName:
+              type: "string"
+            savedToLineItem:
+              type: "boolean"
     Attribute:
       type: "object"
       required:
@@ -88477,6 +89986,8 @@ components:
               $ref: '#/components/schemas/ProductCatalogData'
             taxCategory:
               $ref: '#/components/schemas/TaxCategoryReference'
+            taxClass:
+              type: "string"
             state:
               $ref: '#/components/schemas/StateReference'
             reviewRatingStatistics:
@@ -88583,6 +90094,8 @@ components:
             $ref: '#/components/schemas/ProductVariantDraft'
         taxCategory:
           $ref: '#/components/schemas/TaxCategoryResourceIdentifier'
+        taxClass:
+          type: "string"
         searchKeywords:
           $ref: '#/components/schemas/SearchKeywords'
         state:
@@ -88696,6 +90209,8 @@ components:
                 $ref: '#/components/schemas/ProductVariant'
             taxCategory:
               $ref: '#/components/schemas/TaxCategoryReference'
+            taxClass:
+              type: "string"
             state:
               $ref: '#/components/schemas/StateReference'
             reviewRatingStatistics:
@@ -88860,9 +90375,11 @@ components:
           setProductPriceCustomField: '#/components/schemas/ProductSetProductPriceCustomFieldAction'
           setProductPriceCustomType: '#/components/schemas/ProductSetProductPriceCustomTypeAction'
           setProductVariantKey: '#/components/schemas/ProductSetProductVariantKeyAction'
+          setProductVariantTaxClass: '#/components/schemas/ProductSetProductVariantTaxClassAction'
           setSearchKeywords: '#/components/schemas/ProductSetSearchKeywordsAction'
           setSku: '#/components/schemas/ProductSetSkuAction'
           setTaxCategory: '#/components/schemas/ProductSetTaxCategoryAction'
+          setTaxClass: '#/components/schemas/ProductSetTaxClassAction'
           transitionState: '#/components/schemas/ProductTransitionStateAction'
           unpublish: '#/components/schemas/ProductUnpublishAction'
       required:
@@ -88892,6 +90409,8 @@ components:
             $ref: '#/components/schemas/Attribute'
         price:
           $ref: '#/components/schemas/Price'
+        taxClass:
+          type: "string"
         images:
           type: "array"
           items:
@@ -88970,6 +90489,8 @@ components:
           type: "array"
           items:
             $ref: '#/components/schemas/Attribute'
+        taxClass:
+          type: "string"
         images:
           type: "array"
           items:
@@ -89179,6 +90700,8 @@ components:
               type: "array"
               items:
                 $ref: '#/components/schemas/Attribute'
+            taxClass:
+              type: "string"
             staged:
               type: "boolean"
             assets:
@@ -89821,6 +91344,22 @@ components:
               type: "string"
             staged:
               type: "boolean"
+    ProductSetProductVariantTaxClassAction:
+      allOf:
+        - $ref: '#/components/schemas/ProductUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            variantId:
+              type: "integer"
+              format: "int64"
+            sku:
+              type: "string"
+            taxClass:
+              type: "string"
+            staged:
+              type: "boolean"
     ProductSetSearchKeywordsAction:
       allOf:
         - $ref: '#/components/schemas/ProductUpdateAction'
@@ -89859,6 +91398,15 @@ components:
               type: "string"
             taxCategory:
               $ref: '#/components/schemas/TaxCategoryResourceIdentifier'
+    ProductSetTaxClassAction:
+      allOf:
+        - $ref: '#/components/schemas/ProductUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
     ProductTransitionStateAction:
       allOf:
         - $ref: '#/components/schemas/ProductUpdateAction'
@@ -90017,17 +91565,20 @@ components:
         - Modular
       x-annotation-package: "Project"
       x-annotation-enumDescriptions:
-        Classic: "Product Variants are embedded in the Product. This is the default behavior."
-        InMigration: "Product Variants remain embedded in the Product and Variant update actions
-         on the Product API are still accepted, but resources that reference a Variant,
-         such as [Carts](/projects/carts) and Order line items, discount matching, and
-         Product Selections, resolve from modular Variants by default. Use this transitional
-         state to migrate your reads to the Modular Catalog model while embedded Variant
-         writes continue."
-        Modular: "Product Variants are managed as standalone entities through the Variants
-         endpoint. Variant-related update actions on Products are not available in this
-         mode. Pricing is exclusively handled through [StandalonePrices](ctp:api:type:StandalonePrice);
-         [Embedded Prices](ctp:api:type:Price) are not supported."
+        Classic: "Product Variants are embedded in the Product. This is the default model.n"
+        InMigration: "This temporary model supports migration from `Classic` to `Modular`.
+         Product Variants remain embedded, and Product API Variant update actions remain
+         supported. Other resources that resolve Variants default to standalone Variants,
+         while Product Search defaults to embedded Variants. See the [migration guide](/guides/migration-guides/modular-catalog-migration)
+         for details.n"
+        Modular: "Product Variants are standalone resources managed through the [Variants
+         API](/projects/variants). Pricing uses [StandalonePrices](ctp:api:type:StandalonePrice).
+         Embedded Prices and Product API Variant update actions are unsupported.n- Variant-related
+         update actions on Products return a `400` error.n- Products must be created without
+         `masterVariant` and `variants`.n- Products cannot be deleted while Variants reference
+         them.n- Products cannot be unpublished while they have published Variants.n
+        - [Carts](/projects/carts) read variant data from the Variant API instead of embedded
+         Product Variants.n- `priceMode` on Products is set to `Standalone`.n"
     ProductSearchIndexingMode:
       type: "string"
       enum:
@@ -91101,6 +92652,9 @@ components:
               $ref: '#/components/schemas/LocalizedString'
             schedule:
               $ref: '#/components/schemas/RecurrencePolicySchedule'
+            minDaysBetweenOrders:
+              type: "integer"
+              format: "int32"
             createdBy:
               $ref: '#/components/schemas/CreatedBy'
             lastModifiedBy:
@@ -91119,6 +92673,9 @@ components:
           $ref: '#/components/schemas/LocalizedString'
         schedule:
           $ref: '#/components/schemas/RecurrencePolicyScheduleDraft'
+        minDaysBetweenOrders:
+          type: "integer"
+          format: "int32"
     RecurrencePolicyPagedQueryResponse:
       type: "object"
       required:
@@ -91212,6 +92769,7 @@ components:
         mapping:
           setDescription: '#/components/schemas/RecurrencePolicySetDescriptionAction'
           setKey: '#/components/schemas/RecurrencePolicySetKeyAction'
+          setMinDaysBetweenOrders: '#/components/schemas/RecurrencePolicySetMinDaysBetweenOrdersAction'
           setName: '#/components/schemas/RecurrencePolicySetNameAction'
           setSchedule: '#/components/schemas/RecurrencePolicySetScheduleAction'
       required:
@@ -91267,6 +92825,16 @@ components:
               type: "string"
             key:
               type: "string"
+    RecurrencePolicySetMinDaysBetweenOrdersAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurrencePolicyUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            minDaysBetweenOrders:
+              type: "integer"
+              format: "int32"
     RecurrencePolicySetNameAction:
       allOf:
         - $ref: '#/components/schemas/RecurrencePolicyUpdateAction'
@@ -91586,6 +93154,7 @@ components:
       discriminator:
         propertyName: action
         mapping:
+          requestOrderNow: '#/components/schemas/RecurringOrderRequestOrderNowAction'
           setCustomField: '#/components/schemas/RecurringOrderSetCustomFieldAction'
           setCustomType: '#/components/schemas/RecurringOrderSetCustomTypeAction'
           setExpiresAt: '#/components/schemas/RecurringOrderSetExpiresAtAction'
@@ -91719,6 +93288,15 @@ components:
         - type: "object"
           properties:
             type:
+              type: "string"
+    RecurringOrderRequestOrderNowAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurringOrderUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            reason:
               type: "string"
     RecurringOrderSetCustomFieldAction:
       allOf:
@@ -92007,14 +93585,14 @@ components:
           type: "number"
           format: "double"
         highestRating:
-          type: "number"
-          format: "double"
-        lowestRating:
-          type: "number"
-          format: "double"
-        count:
           type: "integer"
           format: "int32"
+        lowestRating:
+          type: "integer"
+          format: "int32"
+        count:
+          type: "integer"
+          format: "int64"
         ratingsDistribution:
           type: "object"
     ReviewReference:
@@ -96151,6 +97729,51 @@ components:
               type: "array"
               items:
                 $ref: '#/components/schemas/MessageSubscription'
+    ManagedTaxRateDraft:
+      type: "object"
+      required:
+        - country
+        - name
+      properties:
+        name:
+          type: "string"
+        amount:
+          type: "number"
+          format: "double"
+        country:
+          $ref: '#/components/schemas/CountryCode'
+        state:
+          type: "string"
+        subRates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/SubRate'
+        taxRoundingTarget:
+          $ref: '#/components/schemas/TaxRoundingTarget'
+    ManagedTaxRates:
+      type: "object"
+      required:
+        - key
+        - rates
+      properties:
+        key:
+          type: "string"
+        rates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/TaxRate'
+    ManagedTaxRatesDraft:
+      type: "object"
+      required:
+        - key
+        - rates
+      properties:
+        key:
+          type: "string"
+        rates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/ManagedTaxRateDraft'
     SubRate:
       type: "object"
       required:
@@ -96167,9 +97790,11 @@ components:
         - $ref: '#/components/schemas/BaseResource'
         - type: "object"
           required:
+            - classRates
             - createdAt
             - id
             - lastModifiedAt
+            - managedRates
             - name
             - rates
             - version
@@ -96197,6 +97822,14 @@ components:
               type: "array"
               items:
                 $ref: '#/components/schemas/TaxRate'
+            classRates:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/TaxClassRates'
+            managedRates:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/ManagedTaxRates'
             key:
               type: "string"
     TaxCategoryDraft:
@@ -96212,6 +97845,14 @@ components:
           type: "array"
           items:
             $ref: '#/components/schemas/TaxRateDraft'
+        managedRates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/ManagedTaxRatesDraft'
+        classRates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/TaxClassRatesDraft'
         key:
           type: "string"
     TaxCategoryPagedQueryResponse:
@@ -96281,17 +97922,59 @@ components:
       discriminator:
         propertyName: action
         mapping:
+          addManagedTaxRate: '#/components/schemas/TaxCategoryAddManagedTaxRateAction'
+          addTaxClass: '#/components/schemas/TaxCategoryAddTaxClassAction'
           addTaxRate: '#/components/schemas/TaxCategoryAddTaxRateAction'
+          changeManagedTaxRate: '#/components/schemas/TaxCategoryChangeManagedTaxRateAction'
           changeName: '#/components/schemas/TaxCategoryChangeNameAction'
+          removeManagedTaxRate: '#/components/schemas/TaxCategoryRemoveManagedTaxRateAction'
+          removeTaxClass: '#/components/schemas/TaxCategoryRemoveTaxClassAction'
+          removeTaxClassRate: '#/components/schemas/TaxCategoryRemoveTaxClassRateAction'
           removeTaxRate: '#/components/schemas/TaxCategoryRemoveTaxRateAction'
           replaceTaxRate: '#/components/schemas/TaxCategoryReplaceTaxRateAction'
           setDescription: '#/components/schemas/TaxCategorySetDescriptionAction'
           setKey: '#/components/schemas/TaxCategorySetKeyAction'
+          setTaxClassRate: '#/components/schemas/TaxCategorySetTaxClassRateAction'
       required:
         - action
       properties:
         action:
           type: "string"
+    TaxClassRate:
+      type: "object"
+      required:
+        - country
+        - managedRate
+      properties:
+        country:
+          $ref: '#/components/schemas/CountryCode'
+        state:
+          type: "string"
+        managedRate:
+          type: "string"
+    TaxClassRates:
+      type: "object"
+      required:
+        - rates
+        - taxClass
+      properties:
+        taxClass:
+          type: "string"
+        rates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/TaxClassRate'
+    TaxClassRatesDraft:
+      type: "object"
+      required:
+        - taxClass
+      properties:
+        taxClass:
+          type: "string"
+        rates:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/TaxClassRate'
     TaxRate:
       type: "object"
       required:
@@ -96362,6 +98045,35 @@ components:
          remainder.nnFor example, with a rate of 20% included in a gross price of 1.23
          and `taxRoundingMode: HalfEven`, the tax amount rounds to 0.20 and the net price
          is 1.03.n"
+    TaxCategoryAddManagedTaxRateAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - key
+            - rate
+          properties:
+            action:
+              type: "string"
+            key:
+              type: "string"
+            rate:
+              $ref: '#/components/schemas/ManagedTaxRateDraft'
+    TaxCategoryAddTaxClassAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - taxClass
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
+            rates:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/TaxClassRate'
     TaxCategoryAddTaxRateAction:
       allOf:
         - $ref: '#/components/schemas/TaxCategoryUpdateAction'
@@ -96373,6 +98085,20 @@ components:
               type: "string"
             taxRate:
               $ref: '#/components/schemas/TaxRateDraft'
+    TaxCategoryChangeManagedTaxRateAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - key
+            - rate
+          properties:
+            action:
+              type: "string"
+            key:
+              type: "string"
+            rate:
+              $ref: '#/components/schemas/ManagedTaxRateDraft'
     TaxCategoryChangeNameAction:
       allOf:
         - $ref: '#/components/schemas/TaxCategoryUpdateAction'
@@ -96383,6 +98109,49 @@ components:
             action:
               type: "string"
             name:
+              type: "string"
+    TaxCategoryRemoveManagedTaxRateAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - country
+            - key
+          properties:
+            action:
+              type: "string"
+            key:
+              type: "string"
+            country:
+              $ref: '#/components/schemas/CountryCode'
+            state:
+              type: "string"
+    TaxCategoryRemoveTaxClassAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - taxClass
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
+    TaxCategoryRemoveTaxClassRateAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - country
+            - taxClass
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
+            country:
+              $ref: '#/components/schemas/CountryCode'
+            state:
               type: "string"
     TaxCategoryRemoveTaxRateAction:
       allOf:
@@ -96427,6 +98196,25 @@ components:
             action:
               type: "string"
             key:
+              type: "string"
+    TaxCategorySetTaxClassRateAction:
+      allOf:
+        - $ref: '#/components/schemas/TaxCategoryUpdateAction'
+        - type: "object"
+          required:
+            - country
+            - managedRate
+            - taxClass
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
+            country:
+              $ref: '#/components/schemas/CountryCode'
+            state:
+              type: "string"
+            managedRate:
               type: "string"
     CustomFieldBooleanType:
       allOf:
@@ -96694,11 +98482,10 @@ components:
         - payment-interface-interaction
         - payment-method
         - payment-method-info
+        - product-discount
         - product-price
         - product-selection
-        - product-tailoring
         - quote
-        - reservation
         - review
         - recurring-order
         - shipping
@@ -96713,7 +98500,8 @@ components:
         address: "[Address](ctp:api:type:Address) on [BusinessUnit](ctp:api:type:BusinessUnit),
          [Cart](ctp:api:type:Cart), [Order](ctp:api:type:Order), [OrderEdit](ctp:api:type:OrderEdit),
          [Customer](ctp:api:type:Customer), and [Channel](ctp:api:type:Channel)n"
-        asset: "[Asset](ctp:api:type:Asset) on [Category](ctp:api:type:Category) and [ProductVariant](ctp:api:type:ProductVariant)n"
+        asset: "[Asset](ctp:api:type:Asset) on [Category](ctp:api:type:Category), [ProductVariant](ctp:api:type:ProductVariant),
+         [Variant](ctp:api:type:Variant), and [ProductVariantTailoring](ctp:api:type:ProductVariantTailoring)n"
         approval-flow: "[ApprovalFlow](ctp:api:type:ApprovalFlow) - Only available for [B2B](/offering/commerce-b2b)-enabled
          Projects.n"
         approval-rule: "[ApprovalRule](ctp:api:type:ApprovalRule) - Only available for [B2B](/offering/commerce-b2b)-enabled
@@ -96746,9 +98534,9 @@ components:
          on [Payment](ctp:api:type:Payment)n"
         payment-method: "[PaymentMethod](ctp:api:type:PaymentMethod)n"
         payment-method-info: "[PaymentMethodInfo](ctp:api:type:PaymentMethodInfo) on [Payment](ctp:api:type:Payment)n"
+        product-discount: "[ProductDiscount](ctp:api:type:ProductDiscount)n"
         product-price: "[Embedded Price](ctp:api:type:Price) on [ProductVariant](ctp:api:type:ProductVariant)n"
         product-selection: "[ProductSelection](ctp:api:type:ProductSelection)n"
-        product-tailoring: "[ProductTailoring](ctp:api:type:ProductTailoring)n"
         quote: "[Quote](ctp:api:type:Quote), [QuoteRequest](ctp:api:type:QuoteRequest) and
          [StagedQuote](ctp:api:type:StagedQuote).nWhen a [StagedQuote](ctp:api:type:StagedQuote)
          is created, the [CustomFields](ctp:api:type:CustomFields) will be copied from
@@ -96757,7 +98545,6 @@ components:
          the [StagedQuote](ctp:api:type:StagedQuote).nFor this reason, the Types for Quotes
          are also valid for QuoteRequests and StagedQuotes, and hence all have the same
          identifier: `quote`.n"
-        reservation: "[Reservation](ctp:api:type:Reservation)n"
         review: "[Review](ctp:api:type:Review)n"
         recurring-order: "[RecurringOrder](ctp:api:type:RecurringOrder)n"
         shipping: "[Shipping](ctp:api:type:Shipping)n"
@@ -97388,6 +99175,8 @@ components:
       properties:
         sku:
           type: "string"
+        taxClass:
+          type: "string"
         images:
           type: "array"
           items:
@@ -97413,6 +99202,8 @@ components:
           $ref: '#/components/schemas/ProductResourceIdentifier'
         publish:
           type: "boolean"
+        taxClass:
+          type: "string"
         images:
           type: "array"
           items:
@@ -97602,6 +99393,7 @@ components:
           setImages: '#/components/schemas/VariantSetImagesAction'
           setKey: '#/components/schemas/VariantSetKeyAction'
           setSku: '#/components/schemas/VariantSetSkuAction'
+          setTaxClass: '#/components/schemas/VariantSetTaxClassAction'
           unpublish: '#/components/schemas/VariantUnpublishAction'
       required:
         - action
@@ -97923,6 +99715,17 @@ components:
               type: "string"
             staged:
               type: "boolean"
+    VariantSetTaxClassAction:
+      allOf:
+        - $ref: '#/components/schemas/VariantUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            taxClass:
+              type: "string"
+            staged:
+              type: "boolean"
     VariantUnpublishAction:
       allOf:
         - $ref: '#/components/schemas/VariantUpdateAction'
@@ -98010,17 +99813,34 @@ components:
               type: "string"
             message:
               type: "string"
+    StoreSettingOngoingWarning:
+      allOf:
+        - $ref: '#/components/schemas/WarningObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
     WarningObject:
       type: "object"
       discriminator:
         propertyName: code
         mapping:
+          CustomFieldsMisconfigured: '#/components/schemas/AgentCustomFieldsMisconfiguredWarning'
+          CustomFieldsNotExtracted: '#/components/schemas/AgentCustomFieldsNotExtractedWarning'
           FileNotProcessed: '#/components/schemas/AgentFileNotProcessedWarning'
+          ProductsNotAvailable: '#/components/schemas/AgentProductsNotAvailableWarning'
           ProductsNotFound: '#/components/schemas/AgentProductsNotFoundWarning'
+          RequiredCustomFieldsMissing: '#/components/schemas/AgentRequiredCustomFieldsMissingWarning'
           CannotChangeReservationExpiry: '#/components/schemas/CannotChangeReservationExpiryWarning'
           CannotCreateReservation: '#/components/schemas/CannotCreateReservationWarning'
           CannotUpdateReservation: '#/components/schemas/CannotUpdateReservationWarning'
           ImageProcessingOngoing: '#/components/schemas/ImageProcessingOngoingWarning'
+          StoreSettingOngoing: '#/components/schemas/StoreSettingOngoingWarning'
       required:
         - code
         - message

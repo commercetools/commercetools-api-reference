@@ -835,7 +835,7 @@ components:
     oauth_2_0:
       type: oauth2
       description: |
-        HTTP API authorization uses [OAuth2](https://datatracker.ietf.org/doc/html/rfc6750).
+        The Change History API uses [OAuth2](https://datatracker.ietf.org/doc/html/rfc6750) for authorization.
 
         Clients must obtain an access token from the auth service using one of
         the authorization flows described below, before they are able to make authorized requests
@@ -1106,12 +1106,43 @@ components:
           type: "string"
         clientId:
           type: "string"
+        externalUserId:
+          type: "string"
         anonymousId:
           type: "string"
         customer:
           $ref: '#/components/schemas/Reference'
         associate:
           $ref: '#/components/schemas/Reference'
+        attributedTo:
+          $ref: '#/components/schemas/Attribution'
+    Attribution:
+      type: "object"
+      required:
+        - source
+      properties:
+        clientId:
+          type: "string"
+        source:
+          $ref: '#/components/schemas/AttributionSource'
+    AttributionSource:
+      type: "string"
+      enum:
+        - Import
+        - Export
+        - IntakeAgent
+        - PromotionsAgent
+        - ManagedCommerceMCP
+        - ProductEnrichmentAgent
+      x-annotation-package: "ChangeHistory"
+      x-annotation-enumDescriptions:
+        Import: "The change was made during an import."
+        Export: "The change was made during an export."
+        IntakeAgent: "The change was made by the Intake Agent."
+        PromotionsAgent: "The change was made by the Promotions Agent."
+        ManagedCommerceMCP: "The change was made through the Managed Commerce MCP."
+        ProductEnrichmentAgent: "The change was made by the Product Enrichment Agent. This
+         value is available in early access."
     PlatformInitiatedChange:
       type: "string"
       enum:
@@ -1141,11 +1172,30 @@ components:
         - MerchantCenter
         - ImpEx
         - ApiClient
+        - Import
+        - Export
+        - IntakeAgent
+        - PromotionsAgent
+        - ManagedCommerceMCP
+        - ProductEnrichmentAgent
       x-annotation-package: "ChangeHistory"
       x-annotation-enumDescriptions:
-        MerchantCenter: "The change was made through the Merchant Center."
-        ApiClient: "The change was made through an API Client."
-        ImpEx: "The change was made through the now-decommissioned ImpEx tool."
+        MerchantCenter: "The change was made by a manual edit through the Merchant Center.
+         To see changes made by agents, filter by the specific agent source instead."
+        ApiClient: "The change was made through an API Client. Also returns changes made through
+         `Import`, `Export`, or the Managed Commerce MCP when using Client IDs."
+        ImpEx: "The change was made through the now-decommissioned ImpEx tool.nnFor changes
+         made before October 22nd, 2026, this matches any change that does not have a `MerchantCenter`
+         or `ApiClient` source. For changes made on or after October 22nd, 2026, this matches
+         only changes with direct `Import` or `Export` attribution. Use `Import` or `Export`
+         instead.n"
+        Import: "The change was made during an import."
+        Export: "The change was made during an export."
+        IntakeAgent: "The change was made by the Intake Agent."
+        PromotionsAgent: "The change was made by the Promotions Agent."
+        ManagedCommerceMCP: "The change was made through the Managed Commerce MCP."
+        ProductEnrichmentAgent: "The change was made by the Product Enrichment Agent. This
+         value is available in early access."
     UpdateType:
       type: "string"
       enum:
@@ -1588,6 +1638,7 @@ components:
           ChangeQuoteStateChange: '#/components/schemas/ChangeQuoteStateChange'
           ChangeRequiresDiscountCodeChange: '#/components/schemas/ChangeRequiresDiscountCodeChange'
           ChangeReviewRatingStatisticsChange: '#/components/schemas/ChangeReviewRatingStatisticsChange'
+          ChangeSavedToLineItemChange: '#/components/schemas/ChangeSavedToLineItemChange'
           ChangeShipmentStateChange: '#/components/schemas/ChangeShipmentStateChange'
           ChangeShoppingListLineItemQuantityChange: '#/components/schemas/ChangeShoppingListLineItemQuantityChange'
           ChangeShoppingListLineItemsOrderChange: '#/components/schemas/ChangeShoppingListLineItemsOrderChange'
@@ -1745,9 +1796,13 @@ components:
           SetMetaDescriptionChange: '#/components/schemas/SetMetaDescriptionChange'
           SetMetaKeywordsChange: '#/components/schemas/SetMetaKeywordsChange'
           SetMetaTitleChange: '#/components/schemas/SetMetaTitleChange'
+          SetMethodInfoCustomFieldChange: '#/components/schemas/SetMethodInfoCustomFieldChange'
+          SetMethodInfoCustomTypeChange: '#/components/schemas/SetMethodInfoCustomTypeChange'
+          SetMethodInfoInterfaceAccountChange: '#/components/schemas/SetMethodInfoInterfaceAccountChange'
           SetMethodInfoInterfaceChange: '#/components/schemas/SetMethodInfoInterfaceChange'
           SetMethodInfoMethodChange: '#/components/schemas/SetMethodInfoMethodChange'
           SetMethodInfoNameChange: '#/components/schemas/SetMethodInfoNameChange'
+          SetMethodInfoTokenChange: '#/components/schemas/SetMethodInfoTokenChange'
           SetMiddleNameChange: '#/components/schemas/SetMiddleNameChange'
           SetMinCartQuantityChange: '#/components/schemas/SetMinCartQuantityChange'
           SetNameChange: '#/components/schemas/SetNameChange'
@@ -2172,6 +2227,8 @@ components:
               $ref: '#/components/schemas/DeliveryChangeValue'
             nextValue:
               $ref: '#/components/schemas/DeliveryChangeValue'
+            shippingKey:
+              type: "string"
     AddDiscountCodeChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -2370,6 +2427,8 @@ components:
             nextValue:
               $ref: '#/components/schemas/Parcel'
             deliveryId:
+              type: "string"
+            shippingKey:
               type: "string"
     AddPaymentChange:
       allOf:
@@ -3965,6 +4024,27 @@ components:
               $ref: '#/components/schemas/ReviewRatingStatistics'
             nextValue:
               $ref: '#/components/schemas/ReviewRatingStatistics'
+    ChangeSavedToLineItemChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: "object"
+          required:
+            - attributeName
+            - change
+            - nextValue
+            - previousValue
+            - type
+          properties:
+            type:
+              type: "string"
+            change:
+              type: "string"
+            previousValue:
+              type: "boolean"
+            nextValue:
+              type: "boolean"
+            attributeName:
+              type: "string"
     ChangeShipmentStateChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -5707,6 +5787,8 @@ components:
               type: "string"
             previousValue:
               $ref: '#/components/schemas/DeliveryChangeValue'
+            shippingKey:
+              type: "string"
     RemoveDiscountCodeChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -5912,6 +5994,8 @@ components:
             previousValue:
               $ref: '#/components/schemas/Parcel'
             deliveryId:
+              type: "string"
+            shippingKey:
               type: "string"
     RemovePaymentChange:
       allOf:
@@ -7326,6 +7410,8 @@ components:
               $ref: '#/components/schemas/Address'
             deliveryId:
               type: "string"
+            shippingKey:
+              type: "string"
     SetDeliveryItemsChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -7350,6 +7436,8 @@ components:
               items:
                 $ref: '#/components/schemas/DeliveryItem'
             deliveryId:
+              type: "string"
+            shippingKey:
               type: "string"
     SetDescriptionChange:
       allOf:
@@ -8112,6 +8200,66 @@ components:
               $ref: '#/components/schemas/LocalizedString'
             catalogData:
               type: "string"
+    SetMethodInfoCustomFieldChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: "object"
+          required:
+            - change
+            - customTypeId
+            - name
+            - nextValue
+            - previousValue
+            - type
+          properties:
+            type:
+              type: "string"
+            change:
+              type: "string"
+            name:
+              type: "string"
+            customTypeId:
+              type: "string"
+            previousValue:
+              {}
+            nextValue:
+              {}
+    SetMethodInfoCustomTypeChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: "object"
+          required:
+            - change
+            - nextValue
+            - previousValue
+            - type
+          properties:
+            type:
+              type: "string"
+            change:
+              type: "string"
+            previousValue:
+              $ref: '#/components/schemas/CustomFields'
+            nextValue:
+              $ref: '#/components/schemas/CustomFields'
+    SetMethodInfoInterfaceAccountChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: "object"
+          required:
+            - change
+            - nextValue
+            - previousValue
+            - type
+          properties:
+            type:
+              type: "string"
+            change:
+              type: "string"
+            previousValue:
+              type: "string"
+            nextValue:
+              type: "string"
     SetMethodInfoInterfaceChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -8166,6 +8314,18 @@ components:
               $ref: '#/components/schemas/LocalizedString'
             nextValue:
               $ref: '#/components/schemas/LocalizedString'
+    SetMethodInfoTokenChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: "object"
+          required:
+            - change
+            - type
+          properties:
+            type:
+              type: "string"
+            change:
+              type: "string"
     SetMiddleNameChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -8383,6 +8543,8 @@ components:
                 $ref: '#/components/schemas/DeliveryItem'
             parcel:
               $ref: '#/components/schemas/ParcelChangeValue'
+            shippingKey:
+              type: "string"
     SetParcelMeasurementsChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -8404,6 +8566,8 @@ components:
               $ref: '#/components/schemas/ParcelMeasurements'
             parcel:
               $ref: '#/components/schemas/ParcelChangeValue'
+            shippingKey:
+              type: "string"
     SetParcelTrackingDataChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -8425,6 +8589,8 @@ components:
               $ref: '#/components/schemas/TrackingData'
             parcel:
               $ref: '#/components/schemas/ParcelChangeValue'
+            shippingKey:
+              type: "string"
     SetPermissionsChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10531,6 +10697,8 @@ components:
               {}
             nextValue:
               {}
+            shippingKey:
+              type: "string"
     SetDeliveryAddressCustomTypeChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10555,6 +10723,8 @@ components:
               $ref: '#/components/schemas/CustomFields'
             nextValue:
               $ref: '#/components/schemas/CustomFields'
+            shippingKey:
+              type: "string"
     SetDeliveryCustomFieldChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10582,6 +10752,8 @@ components:
               {}
             nextValue:
               {}
+            shippingKey:
+              type: "string"
     SetDeliveryCustomTypeChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10603,6 +10775,8 @@ components:
               $ref: '#/components/schemas/CustomFields'
             nextValue:
               $ref: '#/components/schemas/CustomFields'
+            shippingKey:
+              type: "string"
     SetDiscountOnTotalPriceChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10768,6 +10942,8 @@ components:
               {}
             nextValue:
               {}
+            shippingKey:
+              type: "string"
     SetParcelCustomTypeChange:
       allOf:
         - $ref: '#/components/schemas/Change'
@@ -10789,6 +10965,8 @@ components:
               $ref: '#/components/schemas/CustomFields'
             nextValue:
               $ref: '#/components/schemas/CustomFields'
+            shippingKey:
+              type: "string"
     SetPasswordChange:
       allOf:
         - $ref: '#/components/schemas/Change'

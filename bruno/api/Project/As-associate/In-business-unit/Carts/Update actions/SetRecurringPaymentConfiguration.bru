@@ -1,0 +1,67 @@
+meta {
+  name: SetRecurringPaymentConfiguration
+  type: http
+  seq: 904
+}
+
+post {
+  url: {{apiUrl}}/{{project-key}}/as-associate/{{associate-id}}/in-business-unit/key={{business-unit-key}}/carts/{{cart-id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+      "version": {{cart-version}},
+      "actions": [
+          {
+              "action" : "setRecurringPaymentConfiguration",
+              "recurringPaymentConfiguration" : {
+                "paymentStrategy" : "Checkout",
+                "paymentAllocations" : [ {
+                  "id" : "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                  "paymentMethod" : {
+                    "typeId" : "payment-method",
+                    "id" : "c1f3a2b4-5d6e-4f70-8a91-2b3c4d5e6f70"
+                  },
+                  "allocation" : {
+                    "type" : "Relative",
+                    "percentage" : 100
+                  }
+                } ]
+              }
+            }
+      ]
+  }
+}  
+
+query {
+  ~expand: 
+}
+
+script:post-response {
+  var data = res.body;
+  if(res.status == 200 || res.status == 201) {
+      if(data.results && data.results[0] && data.results[0].id && data.results[0].version){
+          bru.setEnvVar("cart-id", data.results[0].id); 
+          bru.setEnvVar("cart-version", data.results[0].version);
+      }
+      if(data.results && data.results[0] && data.results[0].key){
+          bru.setEnvVar("cart-key", data.results[0].key); 
+      }
+      if(data.version){
+          bru.setEnvVar("cart-version", data.version);
+      }
+      if(data.id){
+          bru.setEnvVar("cart-id", data.id); 
+      }
+      if(data.key){
+          bru.setEnvVar("cart-key", data.key);
+      }
+
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}

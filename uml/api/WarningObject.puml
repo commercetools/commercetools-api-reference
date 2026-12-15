@@ -14,15 +14,40 @@ interface WarningObject [[WarningObject.svg]]  {
 }
 
 
+interface AgentCustomFieldsMisconfiguredWarning [[AgentCustomFieldsMisconfiguredWarning.svg]]  {
+    code: String
+    message: String
+    typeName: String
+    fields: [[String.svg List<String>]]
+}
+interface AgentCustomFieldsNotExtractedWarning [[AgentCustomFieldsNotExtractedWarning.svg]]  {
+    code: String
+    message: String
+    typeName: String
+    fields: [[String.svg List<String>]]
+    labels: [[AgentCustomFieldLabels.svg AgentCustomFieldLabels]]
+}
 interface AgentFileNotProcessedWarning [[AgentFileNotProcessedWarning.svg]]  {
     code: String
     message: String
     fileName: String
 }
+interface AgentProductsNotAvailableWarning [[AgentProductsNotAvailableWarning.svg]]  {
+    code: String
+    message: String
+    unavailableProducts: [[AgentUnavailableProduct.svg List<AgentUnavailableProduct>]]
+}
 interface AgentProductsNotFoundWarning [[AgentProductsNotFoundWarning.svg]]  {
     code: String
     message: String
     products: [[String.svg List<String>]]
+    unresolvedProducts: [[AgentUnresolvedProduct.svg List<AgentUnresolvedProduct>]]
+}
+interface AgentRequiredCustomFieldsMissingWarning [[AgentRequiredCustomFieldsMissingWarning.svg]]  {
+    code: String
+    message: String
+    typeName: String
+    fields: [[String.svg List<String>]]
 }
 interface CannotChangeReservationExpiryWarning [[CannotChangeReservationExpiryWarning.svg]]  {
     code: String
@@ -48,6 +73,10 @@ interface CannotUpdateReservationWarning [[CannotUpdateReservationWarning.svg]] 
     supplyChannel: String
 }
 interface ImageProcessingOngoingWarning [[ImageProcessingOngoingWarning.svg]]  {
+    code: String
+    message: String
+}
+interface StoreSettingOngoingWarning [[StoreSettingOngoingWarning.svg]]  {
     code: String
     message: String
 }
@@ -100,12 +129,36 @@ interface Cart [[Cart.svg]]  {
     locale: String
     origin: [[CartOrigin.svg CartOrigin]]
     custom: [[CustomFields.svg CustomFields]]
+    recurringPaymentConfiguration: [[RecurringPaymentConfiguration.svg RecurringPaymentConfiguration]]
     discountTypeCombination: [[DiscountTypeCombination.svg DiscountTypeCombination]]
     lock: [[CartLock.svg CartLock]]
     deleteDaysAfterLastModification: Integer
     purchaseOrderNumber: String
     lastModifiedBy: [[LastModifiedBy.svg LastModifiedBy]]
     createdBy: [[CreatedBy.svg CreatedBy]]
+    warnings: [[WarningObject.svg List<WarningObject>]]
+}
+interface Category [[Category.svg]]  {
+    id: String
+    version: Long
+    createdAt: DateTime
+    lastModifiedAt: DateTime
+    lastModifiedBy: [[LastModifiedBy.svg LastModifiedBy]]
+    createdBy: [[CreatedBy.svg CreatedBy]]
+    name: [[LocalizedString.svg LocalizedString]]
+    slug: [[LocalizedString.svg LocalizedString]]
+    description: [[LocalizedString.svg LocalizedString]]
+    ancestors: [[CategoryReference.svg List<CategoryReference>]]
+    parent: [[CategoryReference.svg CategoryReference]]
+    orderHint: String
+    externalId: String
+    metaTitle: [[LocalizedString.svg LocalizedString]]
+    metaDescription: [[LocalizedString.svg LocalizedString]]
+    metaKeywords: [[LocalizedString.svg LocalizedString]]
+    custom: [[CustomFields.svg CustomFields]]
+    assets: [[Asset.svg List<Asset>]]
+    key: String
+    stores: [[StoreKeyReference.svg List<StoreKeyReference>]]
     warnings: [[WarningObject.svg List<WarningObject>]]
 }
 interface ProductTailoring [[ProductTailoring.svg]]  {
@@ -135,6 +188,7 @@ interface Product [[Product.svg]]  {
     productType: [[ProductTypeReference.svg ProductTypeReference]]
     masterData: [[ProductCatalogData.svg ProductCatalogData]]
     taxCategory: [[TaxCategoryReference.svg TaxCategoryReference]]
+    taxClass: String
     state: [[StateReference.svg StateReference]]
     reviewRatingStatistics: [[ReviewRatingStatistics.svg ReviewRatingStatistics]]
     priceMode: [[ProductPriceModeEnum.svg ProductPriceModeEnum]]
@@ -155,14 +209,20 @@ interface Variant [[Variant.svg]]  {
     staged: [[VariantData.svg VariantData]]
     warnings: [[WarningObject.svg List<WarningObject>]]
 }
+WarningObject --> AgentCustomFieldsMisconfiguredWarning #blue;text:blue : "code : CustomFieldsMisconfigured"
+WarningObject --> AgentCustomFieldsNotExtractedWarning #blue;text:blue : "code : CustomFieldsNotExtracted"
 WarningObject --> AgentFileNotProcessedWarning #blue;text:blue : "code : FileNotProcessed"
+WarningObject --> AgentProductsNotAvailableWarning #blue;text:blue : "code : ProductsNotAvailable"
 WarningObject --> AgentProductsNotFoundWarning #blue;text:blue : "code : ProductsNotFound"
+WarningObject --> AgentRequiredCustomFieldsMissingWarning #blue;text:blue : "code : RequiredCustomFieldsMissing"
 WarningObject --> CannotChangeReservationExpiryWarning #blue;text:blue : "code : CannotChangeReservationExpiry"
 WarningObject --> CannotCreateReservationWarning #blue;text:blue : "code : CannotCreateReservation"
 WarningObject --> CannotUpdateReservationWarning #blue;text:blue : "code : CannotUpdateReservation"
 WarningObject --> ImageProcessingOngoingWarning #blue;text:blue : "code : ImageProcessingOngoing"
+WarningObject --> StoreSettingOngoingWarning #blue;text:blue : "code : StoreSettingOngoing"
 WarningObject --> AgentResponsesSuccess #green;text:green : "warnings"
 WarningObject --> Cart #green;text:green : "warnings"
+WarningObject --> Category #green;text:green : "warnings"
 WarningObject --> ProductTailoring #green;text:green : "warnings"
 WarningObject --> Product #green;text:green : "warnings"
 WarningObject --> Variant #green;text:green : "warnings"

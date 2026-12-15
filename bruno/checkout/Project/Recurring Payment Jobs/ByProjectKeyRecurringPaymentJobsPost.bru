@@ -1,0 +1,55 @@
+meta {
+  name: Create Recurring Payment Job
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{apiUrl}}/{{project-key}}/recurring-payment-jobs
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "key" : "recurring-payment-job-key",
+    "originPayment" : {
+      "typeId" : "payment",
+      "id" : "d1fec278-22c2-4a1d-8190-8f1e8af5ccfb"
+    },
+    "paymentMethod" : {
+      "typeId" : "payment-method",
+      "id" : "9c5e8f2a-3b7d-4e6a-9c1f-2a5b8d7e4f3c"
+    }
+  }
+}  
+
+query {
+}
+
+script:post-response {
+  var data = res.body;
+  if(res.status == 200 || res.status == 201) {
+      if(data.results && data.results[0] && data.results[0].id && data.results[0].version){
+          bru.setEnvVar("recurring-payment-job-id", data.results[0].id); 
+          bru.setEnvVar("recurring-payment-job-version", data.results[0].version);
+      }
+      if(data.results && data.results[0] && data.results[0].key){
+          bru.setEnvVar("recurring-payment-job-key", data.results[0].key); 
+      }
+      if(data.version){
+          bru.setEnvVar("recurring-payment-job-version", data.version);
+      }
+      if(data.id){
+          bru.setEnvVar("recurring-payment-job-id", data.id); 
+      }
+      if(data.key){
+          bru.setEnvVar("recurring-payment-job-key", data.key);
+      }
+
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}

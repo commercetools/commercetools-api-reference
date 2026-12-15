@@ -1,0 +1,43 @@
+meta {
+  name: Delete Recurring Payment Job by ID
+  type: http
+  seq: 16
+}
+
+delete {
+  url: {{apiUrl}}/{{project-key}}/recurring-payment-jobs/{{id}}?version={{recurring-payment-job-version}}
+  body: none
+  auth: inherit
+}
+
+
+query {
+  version: {{recurring-payment-job-version}}
+}
+
+script:post-response {
+  var data = res.body;
+  if(res.status == 200 || res.status == 201) {
+      if(data.results && data.results[0] && data.results[0].id && data.results[0].version){
+          bru.setEnvVar("recurring-payment-job-id", data.results[0].id); 
+          bru.setEnvVar("recurring-payment-job-version", data.results[0].version);
+      }
+      if(data.results && data.results[0] && data.results[0].key){
+          bru.setEnvVar("recurring-payment-job-key", data.results[0].key); 
+      }
+      if(data.version){
+          bru.setEnvVar("recurring-payment-job-version", data.version);
+      }
+      if(data.id){
+          bru.setEnvVar("recurring-payment-job-id", data.id); 
+      }
+      if(data.key){
+          bru.setEnvVar("recurring-payment-job-key", data.key);
+      }
+
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}

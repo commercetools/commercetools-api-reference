@@ -119,6 +119,7 @@ interface Cart [[Cart.svg]] extends BaseResource {
     locale: String
     origin: [[CartOrigin.svg CartOrigin]]
     custom: [[CustomFields.svg CustomFields]]
+    recurringPaymentConfiguration: [[RecurringPaymentConfiguration.svg RecurringPaymentConfiguration]]
     discountTypeCombination: [[DiscountTypeCombination.svg DiscountTypeCombination]]
     lock: [[CartLock.svg CartLock]]
     deleteDaysAfterLastModification: Integer
@@ -172,6 +173,8 @@ interface Category [[Category.svg]] extends BaseResource {
     custom: [[CustomFields.svg CustomFields]]
     assets: [[Asset.svg List<Asset>]]
     key: String
+    stores: [[StoreKeyReference.svg List<StoreKeyReference>]]
+    warnings: [[WarningObject.svg List<WarningObject>]]
 }
 interface Channel [[Channel.svg]] extends BaseResource {
     id: String
@@ -454,6 +457,7 @@ interface Product [[Product.svg]] extends BaseResource {
     productType: [[ProductTypeReference.svg ProductTypeReference]]
     masterData: [[ProductCatalogData.svg ProductCatalogData]]
     taxCategory: [[TaxCategoryReference.svg TaxCategoryReference]]
+    taxClass: String
     state: [[StateReference.svg StateReference]]
     reviewRatingStatistics: [[ReviewRatingStatistics.svg ReviewRatingStatistics]]
     priceMode: [[ProductPriceModeEnum.svg ProductPriceModeEnum]]
@@ -476,6 +480,7 @@ interface ProductDiscount [[ProductDiscount.svg]] extends BaseResource {
     references: [[Reference.svg List<Reference>]]
     validFrom: DateTime
     validUntil: DateTime
+    custom: [[CustomFields.svg CustomFields]]
 }
 interface ProductProjection [[ProductProjection.svg]] extends BaseResource {
     id: String
@@ -498,6 +503,7 @@ interface ProductProjection [[ProductProjection.svg]] extends BaseResource {
     masterVariant: [[ProductVariant.svg ProductVariant]]
     variants: [[ProductVariant.svg List<ProductVariant>]]
     taxCategory: [[TaxCategoryReference.svg TaxCategoryReference]]
+    taxClass: String
     state: [[StateReference.svg StateReference]]
     reviewRatingStatistics: [[ReviewRatingStatistics.svg ReviewRatingStatistics]]
     priceMode: [[ProductPriceModeEnum.svg ProductPriceModeEnum]]
@@ -631,6 +637,7 @@ interface RecurrencePolicy [[RecurrencePolicy.svg]] extends BaseResource {
     name: [[LocalizedString.svg LocalizedString]]
     description: [[LocalizedString.svg LocalizedString]]
     schedule: [[RecurrencePolicySchedule.svg RecurrencePolicySchedule]]
+    minDaysBetweenOrders: Integer
     createdBy: [[CreatedBy.svg CreatedBy]]
     lastModifiedBy: [[LastModifiedBy.svg LastModifiedBy]]
 }
@@ -891,6 +898,8 @@ interface TaxCategory [[TaxCategory.svg]] extends BaseResource {
     name: String
     description: String
     rates: [[TaxRate.svg List<TaxRate>]]
+    classRates: [[TaxClassRates.svg List<TaxClassRates>]]
+    managedRates: [[ManagedTaxRates.svg List<ManagedTaxRates>]]
     key: String
 }
 interface Type [[Type.svg]] extends BaseResource {
@@ -4402,6 +4411,21 @@ interface RecurringOrderKeySetMessage [[RecurringOrderKeySetMessage.svg]]  {
     key: String
     oldKey: String
 }
+interface RecurringOrderNowRequestedMessage [[RecurringOrderNowRequestedMessage.svg]]  {
+    id: String
+    version: Long
+    createdAt: DateTime
+    lastModifiedAt: DateTime
+    lastModifiedBy: [[LastModifiedBy.svg LastModifiedBy]]
+    createdBy: [[CreatedBy.svg CreatedBy]]
+    sequenceNumber: Long
+    resource: [[Reference.svg Reference]]
+    resourceVersion: Long
+    type: String
+    resourceUserProvidedIdentifiers: [[UserProvidedIdentifiers.svg UserProvidedIdentifiers]]
+    requestedAt: DateTime
+    reason: String
+}
 interface RecurringOrderScheduleSetMessage [[RecurringOrderScheduleSetMessage.svg]]  {
     id: String
     version: Long
@@ -5464,6 +5488,7 @@ BaseResource --> RecurringOrderDeletedMessage #blue;text:blue : "type : Recurrin
 BaseResource --> RecurringOrderExpiresAtSetMessage #blue;text:blue : "type : RecurringOrderExpiresAtSet"
 BaseResource --> RecurringOrderFailedMessage #blue;text:blue : "type : RecurringOrderFailed"
 BaseResource --> RecurringOrderKeySetMessage #blue;text:blue : "type : RecurringOrderKeySet"
+BaseResource --> RecurringOrderNowRequestedMessage #blue;text:blue : "type : RecurringOrderNowRequested"
 BaseResource --> RecurringOrderScheduleSetMessage #blue;text:blue : "type : RecurringOrderScheduleSet"
 BaseResource --> RecurringOrderStartsAtSetMessage #blue;text:blue : "type : RecurringOrderStartsAtSet"
 BaseResource --> RecurringOrderStateChangedMessage #blue;text:blue : "type : RecurringOrderStateChanged"

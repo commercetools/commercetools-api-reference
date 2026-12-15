@@ -568,10 +568,13 @@ paths:
             - "manage_projects:{projectKey}"
       operationId: ByProjectKeyPaymentIntentsByPaymentIdPost
       description: |-
+        Requests to the payment [Connector](/checkout/connectors-and-applications#payment-connectors) time out after 30 seconds.
+
         Specific Error Codes:
         - [MultipleActionsNotAllowed](ctp:checkout:type:MultipleActionsNotAllowedError)
         - [RequiredField](ctp:checkout:type:RequiredFieldError)
         - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConnectorTimeout](ctp:checkout:type:ConnectorTimeoutError)
       requestBody:
         content:
           application/json:
@@ -595,6 +598,536 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+        "504":
+          description: |-
+            The Connector did not respond within the configured timeout.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /{projectKey}/recurring-payment-jobs:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payment_jobs:{projectKey}"
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsGet
+      description: |-
+        Retrieves Recurring Payment Jobs in a [Project](ctp:api:type:Project).
+
+        The results are [paginated](/api/general-concepts#pagination).
+      parameters:
+        - name: sort
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+        - name: limit
+          x-annotation-default: 20
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+        - name: offset
+          x-annotation-default: 0
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+        - name: withTotal
+          x-annotation-default: false
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "boolean"
+          explode: true
+        - name: status.state
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecurringPaymentJob'
+
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsPost
+      description: |-
+        Creates a new [RecurringPaymentJob](ctp:checkout:type:RecurringPaymentJob). Specific Error Codes:
+        - [InvalidInput](ctp:checkout:type:InvalidInputError)
+        - [ReferencedResourceNotFound](ctp:checkout:type:ReferencedResourceNotFoundError)
+        - [RequiredField](ctp:checkout:type:RequiredFieldError)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecurringPaymentJobDraft'
+
+      responses:
+        "201":
+          description: |-
+            201
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPaymentJob'
+
+        "400":
+          description: |-
+            The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /{projectKey}/recurring-payment-jobs/key={key}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withKey" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payment_jobs:{projectKey}"
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsKeyByKeyGet
+      description: |-
+        Retrieves a Recurring Payment Job with a given `key`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [GeneralError](ctp:checkout:type:GeneralError)
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPaymentJob'
+
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsKeyByKeyDelete
+      description: |-
+        Deletes a Recurring Payment Job with a given `key`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPaymentJob'
+
+  /{projectKey}/recurring-payment-jobs/{id}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withId" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payment_jobs:{projectKey}"
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsByIdGet
+      description: |-
+        Retrieves a Recurring Payment Job with a given `id`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [GeneralError](ctp:checkout:type:GeneralError)
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPaymentJob'
+
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payment_jobs:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentJobsByIdDelete
+      description: |-
+        Deletes a Recurring Payment Job with a given `id`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPaymentJob'
+
+  /{projectKey}/recurring-payments:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payments:{projectKey}"
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsGet
+      description: |-
+        Retrieves Recurring Payments in a [Project](ctp:api:type:Project).
+
+        The results are [paginated](/api/general-concepts#pagination).
+      parameters:
+        - name: sort
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "array"
+            items:
+              type: "string"
+          explode: true
+        - name: limit
+          x-annotation-default: 20
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+        - name: offset
+          x-annotation-default: 0
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+        - name: withTotal
+          x-annotation-default: false
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "boolean"
+          explode: true
+        - name: recurringOrderId
+          in: query
+          required: false
+          style: form
+          schema:
+            type: "string"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecurringPayment'
+
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsPost
+      description: |-
+        Creates a new [RecurringPayment](ctp:checkout:type:RecurringPayment). Specific Error Codes:
+        - [InvalidInput](ctp:checkout:type:InvalidInputError)
+        - [ReferencedResourceNotFound](ctp:checkout:type:ReferencedResourceNotFoundError)
+        - [RequiredField](ctp:checkout:type:RequiredFieldError)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecurringPaymentDraft'
+
+      responses:
+        "201":
+          description: |-
+            201
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+        "400":
+          description: |-
+            The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /{projectKey}/recurring-payments/key={key}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withKey" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payments:{projectKey}"
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsKeyByKeyGet
+      description: |-
+        Retrieves a Recurring Payment with a given `key`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [GeneralError](ctp:checkout:type:GeneralError)
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsKeyByKeyPost
+      description: |-
+        Updates a Recurring Payment with a given `key`. Specific Error Codes:
+        - [InvalidInput](ctp:checkout:type:InvalidInputError)
+        - [ReferencedResourceNotFound](ctp:checkout:type:ReferencedResourceNotFoundError)
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecurringPaymentUpdateActions'
+
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+        "400":
+          description: |-
+            The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsKeyByKeyDelete
+      description: |-
+        Deletes a Recurring Payment with a given `key`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+  /{projectKey}/recurring-payments/{id}:
+    parameters:
+      - name: projectKey
+        in: path
+        required: true
+        schema:
+          type: "string"
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: "string"
+    x-annotation-methodName: "withId" 
+    get:
+      security:
+        - oauth_2_0:
+            - "view_recurring_payments:{projectKey}"
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsByIdGet
+      description: |-
+        Retrieves a Recurring Payment with a given `id`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [GeneralError](ctp:checkout:type:GeneralError)
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+    post:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsByIdPost
+      description: |-
+        Updates a Recurring Payment with a given `id`. Specific Error Codes:
+        - [InvalidInput](ctp:checkout:type:InvalidInputError)
+        - [ReferencedResourceNotFound](ctp:checkout:type:ReferencedResourceNotFoundError)
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecurringPaymentUpdateActions'
+
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
+        "400":
+          description: |-
+            The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      security:
+        - oauth_2_0:
+            - "manage_recurring_payments:{projectKey}"
+            - "manage_projects:{projectKey}"
+      operationId: ByProjectKeyRecurringPaymentsByIdDelete
+      description: |-
+        Deletes a Recurring Payment with a given `id`. Specific Error Codes:
+        - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
+        - [ConcurrentModification](ctp:checkout:type:ConcurrentModificationError)
+      parameters:
+        - name: version
+          in: query
+          required: true
+          style: form
+          schema:
+            type: "integer"
+            format: "int32"
+          explode: true
+      responses:
+        "200":
+          description: |-
+            200
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringPayment'
+
   /{projectKey}/transactions:
     parameters:
       - name: projectKey
@@ -609,10 +1142,14 @@ paths:
             - "manage_projects:{projectKey}"
       operationId: ByProjectKeyTransactionsPost
       description: |-
-        Creates a Transaction on Checkout. Specific Error Codes:
+        Creates a Transaction on Checkout. Requests to the payment [Connector](/checkout/connectors-and-applications#payment-connectors) time out after 30 seconds.
+
+        Specific Error Codes:
         - [InvalidInput](ctp:checkout:type:InvalidInputError)
+        - [InternalConstraintViolated](ctp:checkout:type:InternalConstraintViolatedError)
         - [ResourceNotFound](ctp:checkout:type:ResourceNotFoundError)
         - [ConnectorFailed](ctp:checkout:type:ConnectorFailedError)
+        - [ConnectorTimeout](ctp:checkout:type:ConnectorTimeoutError)
         - [PaymentFailure](ctp:checkout:type:PaymentFailureError)
         - [RequiredField](ctp:checkout:type:RequiredFieldError)
       requestBody:
@@ -633,6 +1170,14 @@ paths:
         "400":
           description: |-
             The request was invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        "504":
+          description: |-
+            The Connector did not respond within the configured timeout.
           content:
             application/json:
               schema:
@@ -725,7 +1270,7 @@ components:
     oauth_2_0:
       type: oauth2
       description: |
-        HTTP API authorization uses [OAuth2](http://tools.ietf.org/html/rfc6750){:target="_blank"}.
+        The Checkout API uses [OAuth2](http://tools.ietf.org/html/rfc6750){:target="_blank"} for authorization.
 
         Clients must obtain an access token from the auth service using one of
         the authorization flows described below, before they are able to make authorized requests
@@ -1370,6 +1915,18 @@ components:
               type: "string"
             key:
               type: "string"
+    PaymentMethodReference:
+      allOf:
+        - $ref: '#/components/schemas/Reference'
+        - type: "object"
+          required:
+            - id
+            - typeId
+          properties:
+            typeId:
+              $ref: '#/components/schemas/ReferenceTypeId'
+            id:
+              type: "string"
     PaymentReference:
       allOf:
         - $ref: '#/components/schemas/Reference'
@@ -1401,7 +1958,10 @@ components:
           cart: '#/components/schemas/CartReference'
           order: '#/components/schemas/OrderReference'
           payment-integration: '#/components/schemas/PaymentIntegrationReference'
+          payment-method: '#/components/schemas/PaymentMethodReference'
           payment: '#/components/schemas/PaymentReference'
+          recurring-order: '#/components/schemas/RecurringOrderReference'
+          recurring-payment: '#/components/schemas/RecurringPaymentReference'
       required:
         - id
         - typeId
@@ -1419,6 +1979,9 @@ components:
         - application
         - payment-integration
         - deployment
+        - payment-method
+        - recurring-payment
+        - recurring-order
       x-annotation-package: "Common"
       x-annotation-enumDescriptions:
         cart: "References a [Cart](ctp:api:type:Cart).n"
@@ -1427,6 +1990,9 @@ components:
         application: "References an [Application](ctp:checkout:type:Application).n"
         payment-integration: "References a [Payment Integration](ctp:checkout:type:PaymentIntegration).n"
         deployment: "References a [Connector Deployment](ctp:checkout:type:ConnectorDeploymentReference).n"
+        payment-method: "References a [PaymentMethod](ctp:api:type:PaymentMethod).n"
+        recurring-payment: "References a [RecurringPayment](ctp:checkout:type:RecurringPayment).n"
+        recurring-order: "References a [RecurringOrder](ctp:api:type:RecurringOrder).n"
     ResourceIdentifier:
       type: "object"
       discriminator:
@@ -1556,6 +2122,18 @@ components:
               type: "string"
             message:
               type: "string"
+    ConnectorTimeoutError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
     DuplicateFieldWithConflictingResourceError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
@@ -1575,8 +2153,10 @@ components:
         mapping:
           ConcurrentModification: '#/components/schemas/ConcurrentModificationError'
           ConnectorFailed: '#/components/schemas/ConnectorFailedError'
+          ConnectorTimeout: '#/components/schemas/ConnectorTimeoutError'
           DuplicateFieldWithConflictingResource: '#/components/schemas/DuplicateFieldWithConflictingResourceError'
           General: '#/components/schemas/GeneralError'
+          InternalConstraintViolated: '#/components/schemas/InternalConstraintViolatedError'
           InvalidField: '#/components/schemas/InvalidFieldError'
           InvalidInput: '#/components/schemas/InvalidInputError'
           InvalidJsonInput: '#/components/schemas/InvalidJsonInputError'
@@ -1614,6 +2194,18 @@ components:
           items:
             $ref: '#/components/schemas/ErrorObject'
     GeneralError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorObject'
+        - type: "object"
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+    InternalConstraintViolatedError:
       allOf:
         - $ref: '#/components/schemas/ErrorObject'
         - type: "object"
@@ -2289,6 +2881,289 @@ components:
               $ref: '#/components/schemas/PaymentIntentOperation'
             merchantReference:
               type: "string"
+    PaginatedRecurringPaymentJob:
+      type: "object"
+      required:
+        - count
+        - limit
+        - offset
+        - results
+      properties:
+        limit:
+          type: "integer"
+          format: "int32"
+        offset:
+          type: "integer"
+          format: "int32"
+        count:
+          type: "integer"
+          format: "int32"
+        total:
+          type: "integer"
+          format: "int32"
+        results:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPaymentJob'
+    RecurringPaymentJob:
+      type: "object"
+      required:
+        - createdAt
+        - id
+        - lastModifiedAt
+        - originPayment
+        - paymentMethod
+        - status
+        - version
+      properties:
+        id:
+          type: "string"
+        version:
+          type: "integer"
+          format: "int32"
+        key:
+          type: "string"
+        originPayment:
+          $ref: '#/components/schemas/PaymentReference'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodReference'
+        recurringPayments:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPaymentReference'
+        status:
+          $ref: '#/components/schemas/RecurringPaymentJobStatus'
+        createdAt:
+          type: "string"
+          format: "datetime"
+        lastModifiedAt:
+          type: "string"
+          format: "datetime"
+    RecurringPaymentJobDraft:
+      type: "object"
+      required:
+        - originPayment
+        - paymentMethod
+      properties:
+        key:
+          type: "string"
+        originPayment:
+          $ref: '#/components/schemas/PaymentReference'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodReference'
+    RecurringPaymentJobError:
+      type: "object"
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: "string"
+        message:
+          type: "string"
+    RecurringPaymentJobState:
+      type: "string"
+      enum:
+        - Initial
+        - Pending
+        - Completed
+        - Failed
+      x-annotation-package: "RecurringPaymentJob"
+      x-beta: true
+      x-annotation-enumDescriptions:
+        Initial: "The Recurring Payment Job has been created and is waiting to be processed.n"
+        Pending: "Checkout is setting up the future payment method and [Connector](/checkout/connectors-and-applications#payment-connectors)
+         for the Orders generated by the Recurring Order.n"
+        Completed: "The Recurring Payment Job completed successfully. Checkout created the
+         [Recurring Payment](ctp:checkout:type:RecurringPayment) needed to process the
+         future payments of the Recurring Order.n"
+        Failed: "The Recurring Payment Job failed.n"
+    RecurringPaymentJobStatus:
+      type: "object"
+      required:
+        - state
+      properties:
+        state:
+          $ref: '#/components/schemas/RecurringPaymentJobState'
+        attempts:
+          type: "integer"
+          format: "int32"
+        errors:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPaymentJobError'
+    PaginatedRecurringPayment:
+      type: "object"
+      required:
+        - count
+        - limit
+        - offset
+        - results
+      properties:
+        limit:
+          type: "integer"
+          format: "int32"
+        offset:
+          type: "integer"
+          format: "int32"
+        count:
+          type: "integer"
+          format: "int32"
+        total:
+          type: "integer"
+          format: "int32"
+        results:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPayment'
+    PaymentMethodConfiguration:
+      type: "object"
+      required:
+        - connectorDeployment
+        - paymentMethod
+      properties:
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethodReference'
+        connectorDeployment:
+          $ref: '#/components/schemas/ConnectorDeploymentReference'
+    RecurringOrderReference:
+      allOf:
+        - $ref: '#/components/schemas/Reference'
+        - type: "object"
+          required:
+            - id
+            - typeId
+          properties:
+            typeId:
+              $ref: '#/components/schemas/ReferenceTypeId'
+            id:
+              type: "string"
+    RecurringPayment:
+      type: "object"
+      required:
+        - createdAt
+        - id
+        - lastModifiedAt
+        - paymentMethodConfigurations
+        - recurringOrder
+        - version
+      properties:
+        id:
+          type: "string"
+        version:
+          type: "integer"
+          format: "int32"
+        key:
+          type: "string"
+        recurringOrder:
+          $ref: '#/components/schemas/RecurringOrderReference'
+        paymentMethodConfigurations:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/PaymentMethodConfiguration'
+        createdAt:
+          type: "string"
+          format: "datetime"
+        lastModifiedAt:
+          type: "string"
+          format: "datetime"
+    RecurringPaymentDraft:
+      type: "object"
+      required:
+        - paymentMethodConfigurations
+        - recurringOrder
+      properties:
+        key:
+          type: "string"
+        recurringOrder:
+          $ref: '#/components/schemas/RecurringOrderReference'
+        paymentMethodConfigurations:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/PaymentMethodConfiguration'
+    RecurringPaymentReference:
+      allOf:
+        - $ref: '#/components/schemas/Reference'
+        - type: "object"
+          required:
+            - id
+            - typeId
+          properties:
+            typeId:
+              $ref: '#/components/schemas/ReferenceTypeId'
+            id:
+              type: "string"
+    RecurringPaymentAddPaymentMethodConfigurationUpdateAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurringPaymentUpdateAction'
+        - type: "object"
+          required:
+            - paymentMethodConfiguration
+          properties:
+            action:
+              type: "string"
+            paymentMethodConfiguration:
+              $ref: '#/components/schemas/PaymentMethodConfiguration'
+    RecurringPaymentSetKeyUpdateAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurringPaymentUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            key:
+              type: "string"
+    RecurringPaymentSetPaymentMethodConfigurationUpdateAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurringPaymentUpdateAction'
+        - type: "object"
+          required:
+            - paymentMethodConfigurations
+          properties:
+            action:
+              type: "string"
+            paymentMethodConfigurations:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/PaymentMethodConfiguration'
+    RecurringPaymentSetRecurringOrderUpdateAction:
+      allOf:
+        - $ref: '#/components/schemas/RecurringPaymentUpdateAction'
+        - type: "object"
+          required:
+            - recurringOrder
+          properties:
+            action:
+              type: "string"
+            recurringOrder:
+              $ref: '#/components/schemas/RecurringOrderReference'
+    RecurringPaymentUpdateAction:
+      type: "object"
+      discriminator:
+        propertyName: action
+        mapping:
+          addPaymentMethodConfiguration: '#/components/schemas/RecurringPaymentAddPaymentMethodConfigurationUpdateAction'
+          setKey: '#/components/schemas/RecurringPaymentSetKeyUpdateAction'
+          setPaymentMethodConfiguration: '#/components/schemas/RecurringPaymentSetPaymentMethodConfigurationUpdateAction'
+          setRecurringOrder: '#/components/schemas/RecurringPaymentSetRecurringOrderUpdateAction'
+      required:
+        - action
+      properties:
+        action:
+          type: "string"
+    RecurringPaymentUpdateActions:
+      type: "object"
+      required:
+        - actions
+        - version
+      properties:
+        version:
+          type: "integer"
+          format: "int32"
+        actions:
+          type: "array"
+          items:
+            $ref: '#/components/schemas/RecurringPaymentUpdateAction'
     AddDiscountCodeError:
       allOf:
         - $ref: '#/components/schemas/ResponseMessage'
@@ -2374,6 +3249,27 @@ components:
             payload:
               type: "object"
     CartEmpty:
+      allOf:
+        - $ref: '#/components/schemas/ResponseMessage'
+        - type: "object"
+          required:
+            - code
+            - correlationId
+            - message
+            - payload
+            - severity
+          properties:
+            code:
+              type: "string"
+            severity:
+              type: "string"
+            message:
+              type: "string"
+            correlationId:
+              type: "string"
+            payload:
+              type: "object"
+    CartInvalidStateError:
       allOf:
         - $ref: '#/components/schemas/ResponseMessage'
         - type: "object"
@@ -3789,6 +4685,7 @@ components:
       type: "object"
       required:
         - application
+        - cart
         - createdAt
         - id
         - lastModifiedAt
@@ -3850,24 +4747,94 @@ components:
           type: "string"
     TransactionItem:
       type: "object"
+      discriminator:
+        propertyName: type
+        mapping:
+          Recurring: '#/components/schemas/TransactionItemRecurring'
       required:
-        - paymentIntegration
+        - type
       properties:
+        type:
+          type: "string"
         amount:
           $ref: '#/components/schemas/Amount'
         payment:
           $ref: '#/components/schemas/PaymentReference'
-        paymentIntegration:
-          $ref: '#/components/schemas/PaymentIntegrationReference'
     TransactionItemDraft:
       type: "object"
+      discriminator:
+        propertyName: type
+        mapping:
+          Recurring: '#/components/schemas/TransactionItemRecurringDraft'
       required:
-        - paymentIntegration
+        - type
       properties:
-        paymentIntegration:
-          $ref: '#/components/schemas/PaymentIntegrationResourceIdentifier'
+        type:
+          type: "string"
         amount:
           $ref: '#/components/schemas/Amount'
+    TransactionItemPaymentIntegration:
+      allOf:
+        - $ref: '#/components/schemas/TransactionItem'
+        - type: "object"
+          required:
+            - paymentIntegration
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/Amount'
+            payment:
+              $ref: '#/components/schemas/PaymentReference'
+            paymentIntegration:
+              $ref: '#/components/schemas/PaymentIntegrationReference'
+    TransactionItemPaymentIntegrationDraft:
+      allOf:
+        - $ref: '#/components/schemas/TransactionItemDraft'
+        - type: "object"
+          required:
+            - paymentIntegration
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/Amount'
+            paymentIntegration:
+              $ref: '#/components/schemas/PaymentIntegrationResourceIdentifier'
+    TransactionItemRecurring:
+      allOf:
+        - $ref: '#/components/schemas/TransactionItem'
+        - type: "object"
+          required:
+            - connectorDeployment
+            - paymentMethod
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/Amount'
+            payment:
+              $ref: '#/components/schemas/PaymentReference'
+            paymentMethod:
+              $ref: '#/components/schemas/PaymentMethodReference'
+            connectorDeployment:
+              $ref: '#/components/schemas/ConnectorDeploymentReference'
+    TransactionItemRecurringDraft:
+      allOf:
+        - $ref: '#/components/schemas/TransactionItemDraft'
+        - type: "object"
+          required:
+            - connectorDeployment
+            - paymentMethod
+          properties:
+            type:
+              type: "string"
+            amount:
+              $ref: '#/components/schemas/Amount'
+            paymentMethod:
+              $ref: '#/components/schemas/PaymentMethodReference'
+            connectorDeployment:
+              $ref: '#/components/schemas/ConnectorDeploymentReference'
     TransactionState:
       type: "string"
       enum:
