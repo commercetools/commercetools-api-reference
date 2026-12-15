@@ -1,0 +1,43 @@
+#%RAML 1.0 DataType
+(package): TaxCategory
+type: object
+displayName: ManagedTaxRateDraft
+description: |
+  A TaxRate of [ManagedTaxRates](ctp:api:type:ManagedTaxRates) for one country and state. Unlike [TaxRateDraft](ctp:api:type:TaxRateDraft), it has no `includedInPrice` field, because the value is inherited from the base TaxRate of the same `country` and `state`.
+properties:
+  name:
+    type: string
+    description: |
+      Name of the TaxRate.
+  amount?:
+    type: number
+    minimum: 0
+    maximum: 1
+    description: |
+      Tax rate.
+
+      Either `amount` or `subRates` must be defined. If both are defined, the value of this field must be equal to the sum of the `subRates` amounts; otherwise, an [InvalidOperation](ctp:api:type:InvalidOperationError) error is returned.
+  country:
+    type: CountryCode
+    description: |
+      Country in which the TaxRate is applied in [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) format.
+
+      If the TaxCategory has no base TaxRate for the same `country` and `state`, an [InvalidOperation](ctp:api:type:InvalidOperationError) error is returned.
+
+      When you create ManagedTaxRates or use [Add ManagedTaxRate](ctp:api:type:TaxCategoryAddManagedTaxRateAction), if the ManagedTaxRates already have a TaxRate for the same `country` and `state`, a [DuplicateField](ctp:api:type:DuplicateFieldError) error is returned.
+
+      With [Change ManagedTaxRate](ctp:api:type:TaxCategoryChangeManagedTaxRateAction), the `country` and `state` identify the existing TaxRate to replace.
+  state?:
+    type: string
+    description: |
+      State within the country, such as Texas in the United States.
+      The value is case-sensitive and must use the same casing as the `state` value in the Cart `shippingAddress`. Empty strings are treated as if `state` was omitted.
+  subRates?:
+    type: SubRate[]
+    description: |
+      Used when the total tax is a combination of multiple taxes. If `amount` is defined, the total of all subrates must equal `amount`.
+  taxRoundingTarget?:
+    type: TaxRoundingTarget
+    description: |
+      Determines whether the `taxRoundingMode` of the Cart or Order is applied to the net price or the tax amount when the resulting TaxRate is included in the price. The field is ignored if the base TaxRate has `includedInPrice` set to `false`.
+    default: Net

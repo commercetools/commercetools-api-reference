@@ -1,0 +1,23 @@
+#%RAML 1.0 DataType
+(package): TaxCategory
+type: object
+displayName: TaxClassRate
+description: |
+  The tax treatment of a tax class for one country and state.
+properties:
+  country:
+    type: CountryCode
+    description: |
+      Country in which the TaxClassRate applies in [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) format.
+
+      If the provided combination of `country` and `state` exists more than once for the tax class, a [DuplicateField](ctp:api:type:DuplicateFieldError) error is returned.
+  state?:
+    type: string
+    description: |
+      State within the country. The value is case-sensitive and must use the same casing as the `state` value in the Cart `shippingAddress`. Empty strings are treated as if `state` was omitted.
+  managedRate:
+    type: string
+    description: |
+      `key` of the [ManagedTaxRates](ctp:api:type:ManagedTaxRates) whose TaxRate for the same `country` and `state` applies to the tax class.
+
+      If the ManagedTaxRates with this `key` have no TaxRate for the `country` and `state`, an [InvalidOperation](ctp:api:type:InvalidOperationError) error is returned.

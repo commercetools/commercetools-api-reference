@@ -1,0 +1,21 @@
+#%RAML 1.0 DataType
+(package): TaxCategory
+type: object
+displayName: ManagedTaxRates
+description: |
+  Named TaxRates, such as `reduced`, that a tax class of a [TaxCategory](ctp:api:type:TaxCategory) can apply instead of the base TaxRate of a country and state.
+  Contains one TaxRate for each country and state it covers. The ManagedTaxRates do not need to cover the same countries and states as the base `rates`, or as other ManagedTaxRates.
+properties:
+  key:
+    type: string
+    description: |
+      User-defined identifier of the ManagedTaxRates, unique within the TaxCategory. Referenced by the `managedRate` field of [TaxClassRate](ctp:api:type:TaxClassRate).
+    pattern: ^[A-Za-z0-9_-]+$
+    minLength: 2
+    maxLength: 256
+  rates:
+    type: TaxRate[]
+    description: |
+      TaxRates of the ManagedTaxRates, with at most one for each country and state. Each TaxRate has a unique ID across the base and managed TaxRates of the TaxCategory.
+
+      The `includedInPrice` value of each TaxRate is inherited from the base TaxRate of the same `country` and `state`.
