@@ -183,12 +183,20 @@ jobs:
 
       - name: "Store api reference version"
         run: |
-          if [ ! -f ../commercetools-sdk/reference.txt ]; then
-            git log --format='%H' --no-merges -n 1 --skip 1 > ../commercetools-sdk/reference.txt
+          tag=$(gh api "repos/${{ matrix.repository }}/releases/latest" --jq .tag_name || true)
+          previous=""
+          if [ -n "${tag}" ]; then
+            previous=$(gh api -H "Accept: application/vnd.github.raw" "repos/${{ matrix.repository }}/contents/reference.txt?ref=${tag}" | head -n 1 || true)
           fi
-          echo "${{ github.sha}}" >> ../commercetools-sdk/references.txt
-          echo "previous=$(cat ../commercetools-sdk/reference.txt | head -n 1)" >> $GITHUB_ENV
+          if [ -z "${previous}" ]; then
+            echo "No reference.txt found in latest release of ${{ matrix.repository }}, using current sha"
+            previous="${{ github.sha }}"
+          fi
+          echo "previous=${previous}" >> $GITHUB_ENV
+          echo "${{ github.sha }}" > ../commercetools-sdk/reference.txt
         working-directory: commercetools-api-reference-previous
+        env:
+          GH_TOKEN: ${{ steps.generate_github_token.outputs.token }}
 
       - name: "Switch to previous commit"
         run: git checkout ${{ env.previous }}
@@ -283,7 +291,7 @@ jobs:
         run: make prettify
 
       - name: "check pending changes"
-        run: echo "CHANGES_PENDING=`git status --porcelain -- ':(exclude)*references.txt' | grep -c ^`" >> $GITHUB_ENV
+        run: echo "CHANGES_PENDING=`git status --porcelain -- ':(exclude)*reference.txt' | grep -c ^`" >> $GITHUB_ENV
         working-directory: commercetools-sdk
 
       - uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7
