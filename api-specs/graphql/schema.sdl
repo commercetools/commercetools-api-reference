@@ -4166,6 +4166,24 @@ type ClassificationShippingRateInputDraftOutput implements ShippingRateInputDraf
     type: String!
 }
 
+type ClientSecretBasic implements IdpClientCredentials {
+    clientId: String!
+    """
+  Masked
+  """
+  clientSecret: String!
+    tokenEndpointAuthMethod: String!
+}
+
+type ClientSecretPost implements IdpClientCredentials {
+    clientId: String!
+    """
+  Masked
+  """
+  clientSecret: String!
+    tokenEndpointAuthMethod: String!
+}
+
 type CloudEventsSubscriptionsFormat implements NotificationFormat {
     type: String!
     cloudEventsVersion: String!
@@ -5226,6 +5244,12 @@ type ExtensionQueryResult {
 
 type ExternalDiscountValue implements ProductDiscountValue {
     type: String!
+}
+
+type ExternalIdpSettings {
+    discoveryUrl: String!
+    allowedAudiences: [String!]!
+    clientAuthentication: IdpClientCredentials
 }
 
 type ExternalLineItemTotalPrice {
@@ -8675,6 +8699,7 @@ type ProjectProjection {
     shoppingLists: ShoppingListsConfiguration!
     shippingRateInputType: ShippingRateInputType
     externalOAuth: ExternalOAuth
+    externalIdpSettings: ExternalIdpSettings
     searchIndexing: SearchIndexingConfiguration
     discounts: DiscountsConfiguration!
     """
@@ -11767,6 +11792,11 @@ interface ShippingRateInputDraftOutput {
     type: String!
 }
 
+interface IdpClientCredentials {
+    tokenEndpointAuthMethod: String!
+    clientId: String!
+}
+
 interface NotificationFormat {
     type: String!
 }
@@ -12700,6 +12730,10 @@ enum TaxRoundingTarget {
   Has no effect when the rate is not included in the price.
   """
   Tax
+}
+enum IdpTokenEndpointAuthMethod {
+  client_secret_basic
+  client_secret_post
 }
 enum IntervalUnit {
   Days
@@ -15640,6 +15674,12 @@ input ExternalDiscountValueInput {
     dummy: String
 }
 
+input ExternalIdpSettingsDraft {
+    discoveryUrl: String!
+    allowedAudiences: [String!]
+    clientAuthentication: IdpClientCredentialsDraft
+}
+
 input ExternalLineItemTotalPriceDraft {
     price: BaseMoneyInput!
     totalPrice: MoneyInput!
@@ -15768,6 +15808,12 @@ input HttpDestinationAuthenticationInput {
 input HttpDestinationInput {
     url: String!
     authentication: HttpDestinationAuthenticationInput
+}
+
+input IdpClientCredentialsDraft {
+    tokenEndpointAuthMethod: IdpTokenEndpointAuthMethod!
+    clientId: String!
+    clientSecret: String!
 }
 
 input ImageInput {
@@ -16964,6 +17010,7 @@ input ProjectSettingsUpdateAction {
     changeTaxRoundingMode: ChangeProjectSettingsTaxRoundingMode
     changeTotalPriceDiscountDoesNotReduceExternalTax: ChangeProjectSettingsTotalPriceDiscountDoesNotReduceExternalTax
     setDiscountsConfiguration: SetProjectSettingsDiscountsConfiguration
+    setExternalIdpSettings: SetProjectSettingsExternalIdpSettings
     setExternalOAuth: SetProjectSettingsExternalOAuth
     setShippingRateInputType: SetProjectSettingsShippingRateInputType
     """
@@ -19357,6 +19404,10 @@ input SetProductVariantTaxClass {
 
 input SetProjectSettingsDiscountsConfiguration {
     discountsConfiguration: DiscountsConfigurationInput!
+}
+
+input SetProjectSettingsExternalIdpSettings {
+    externalIdpSettings: ExternalIdpSettingsDraft
 }
 
 input SetProjectSettingsExternalOAuth {
