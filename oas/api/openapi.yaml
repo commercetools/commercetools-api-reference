@@ -87535,6 +87535,8 @@ components:
       properties:
         query:
           $ref: '#/components/schemas/SearchQuery'
+        userQuery:
+          $ref: '#/components/schemas/ProductSearchUserQuery'
         sort:
           type: "array"
           items:
@@ -87566,6 +87568,41 @@ components:
           $ref: '#/components/schemas/ProductSearchMatchingVariants'
         productProjection:
           $ref: '#/components/schemas/ProductProjection'
+    ProductSearchUserQuery:
+      type: "object"
+      required:
+        - language
+        - value
+      properties:
+        value:
+          type: "string"
+        language:
+          $ref: '#/components/schemas/Locale'
+        mode:
+          $ref: '#/components/schemas/ProductSearchUserQueryMode'
+    ProductSearchUserQueryMode:
+      type: "string"
+      enum:
+        - lexical
+        - semantic
+        - hybrid
+      x-annotation-package: "ProductSearch"
+      x-beta: true
+      x-annotation-enumDescriptions:
+        lexical: "Keyword search across the Product fields configured for the Project.nBy
+         default, these are the Product `key`, `name`, `description`, `searchKeywords`,
+         and `slug`, and the SKU and key of each Product Variant.nA SKU or key matches
+         exactly, and the match ignores case. The more words the search text contains,
+         the higher the chance that the request returns no Products.n"
+        semantic: "Matches the meaning of the search text against a representation of each
+         Product.nReturns Products whose text does not contain the search terms if their
+         meaning is similar.nOnly available if the [AI Product Search Add-On](/api/projects/product-search#ai-product-search-add-on)
+         is enabled.n"
+        hybrid: "Combines `lexical` and `semantic` matching into one ranking.nRecommended
+         for a storefront search bar or a chatbot. To look up a Product by a SKU alone,
+         `lexical` is more precise.nOnly available if the [AI Product Search Add-On](/api/projects/product-search#ai-product-search-add-on)
+         is enabled.nIf `sort` is set, the API retrieves Products based on the specified
+         query criteria and then orders the result by the provided sort criteria.n"
     ProductSearchFacetCountExpression:
       allOf:
         - $ref: '#/components/schemas/ProductSearchFacetExpression'
