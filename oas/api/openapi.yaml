@@ -60938,6 +60938,7 @@ components:
       enum:
         - ClientCredentials
         - CommercetoolsIdentity
+        - BuyerIdentity
       x-annotation-package: "McpServer"
       x-annotation-enumDescriptions:
         ClientCredentials: "AI agents authenticate with an [API Client](ctp:api:type:ApiClient)
@@ -60947,12 +60948,17 @@ components:
          the same account that is used for the Merchant Center. The MCP Server exposes
          only the configured tools that the Merchant Center permissions of the user who
          signs in allow. Use this mode for human-in-the-loop scenarios.n"
+        BuyerIdentity: "Only valid on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).
+         Links the session to an individual shopper, either a Customer or an anonymous
+         session, instead of an API Client. Created carts are linked to that shopper, and
+         cart and Order reads are limited to their records. See [Shopper MCP](/dev-tooling/mcp/shopper-mcp#authentication).n"
     McpServerConfig:
       type: "object"
       discriminator:
         propertyName: type
         mapping:
           CommerceMCP: '#/components/schemas/CommerceMcpServerConfig'
+          UCPShopperMCP: '#/components/schemas/UCPShopperMcpServerConfig'
       required:
         - type
       properties:
@@ -60964,6 +60970,7 @@ components:
         propertyName: type
         mapping:
           CommerceMCP: '#/components/schemas/CommerceMcpServerConfigDraft'
+          UCPShopperMCP: '#/components/schemas/UCPShopperMcpServerConfigDraft'
       required:
         - type
       properties:
@@ -61054,6 +61061,14 @@ components:
       enum:
         - all
         - read_all
+        - search_catalog
+        - lookup_catalog
+        - get_product
+        - create_cart
+        - get_cart
+        - update_cart
+        - cancel_cart
+        - get_order
         - create_applications
         - read_applications
         - update_applications
@@ -61179,6 +61194,16 @@ components:
         all: "Enables all available tools, including read, create, and update operations.
          For security and performance, enable this only when broad access is required.n"
         read_all: "Enables all read-only tools.n"
+        search_catalog: "Searches the catalog for Products, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).
+         Requires Product Search to be active on the Project.n"
+        lookup_catalog: "Retrieves multiple Products by ID from the catalog, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        get_product: "Retrieves a single Product by ID from the catalog, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        create_cart: "Creates a cart, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        get_cart: "Retrieves a cart by ID, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        update_cart: "Replaces a cart's line items, context, and buyer, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        cancel_cart: "Deletes a cart, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).n"
+        get_order: "Retrieves an Order by ID or Order number, on a [UCPShopperMcpServerConfig](ctp:api:type:UCPShopperMcpServerConfig).
+         Requires the `BuyerIdentity` authentication mode.n"
         create_applications: "Creates Applications.n"
         read_applications: "Reads Applications.n"
         update_applications: "Updates Applications.n"
@@ -61360,10 +61385,18 @@ components:
           removeTool: '#/components/schemas/McpServerRemoveToolAction'
           removeToolCustomization: '#/components/schemas/McpServerRemoveToolCustomizationAction'
           setAuthenticationMode: '#/components/schemas/McpServerSetAuthenticationModeAction'
+          setCountry: '#/components/schemas/McpServerSetCountryAction'
+          setCurrencyCode: '#/components/schemas/McpServerSetCurrencyCodeAction'
           setDescription: '#/components/schemas/McpServerSetDescriptionAction'
+          setDistributionChannel: '#/components/schemas/McpServerSetDistributionChannelAction'
+          setInventoryMode: '#/components/schemas/McpServerSetInventoryModeAction'
           setJsonOutputFiltering: '#/components/schemas/McpServerSetJsonOutputFilteringAction'
+          setLocale: '#/components/schemas/McpServerSetLocaleAction'
           setName: '#/components/schemas/McpServerSetNameAction'
+          setRequireStockForChannel: '#/components/schemas/McpServerSetRequireStockForChannelAction'
           setState: '#/components/schemas/McpServerSetStateAction'
+          setStore: '#/components/schemas/McpServerSetStoreAction'
+          setSupplyChannel: '#/components/schemas/McpServerSetSupplyChannelAction'
           setToolCustomizations: '#/components/schemas/McpServerSetToolCustomizationsAction'
           setToolOutputFormatting: '#/components/schemas/McpServerSetToolOutputFormattingAction'
           setTools: '#/components/schemas/McpServerSetToolsAction'
@@ -61409,6 +61442,99 @@ components:
           type: "array"
           items:
             $ref: '#/components/schemas/ParameterOverride'
+    UCPShopperMcpServerConfig:
+      allOf:
+        - $ref: '#/components/schemas/McpServerConfig'
+        - type: "object"
+          required:
+            - country
+            - currencyCode
+            - distributionChannel
+            - locale
+            - majorVersion
+            - requireStockForChannel
+            - store
+            - supplyChannel
+            - toolCustomizations
+            - tools
+            - url
+          properties:
+            type:
+              type: "string"
+            majorVersion:
+              type: "string"
+            url:
+              type: "string"
+            tools:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/McpServerTool'
+            toolCustomizations:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/ToolCustomization'
+            jsonOutputFiltering:
+              $ref: '#/components/schemas/McpServerJsonOutputFiltering'
+            store:
+              $ref: '#/components/schemas/StoreKeyReference'
+            country:
+              $ref: '#/components/schemas/CountryCode'
+            locale:
+              $ref: '#/components/schemas/Locale'
+            distributionChannel:
+              $ref: '#/components/schemas/ChannelReference'
+            supplyChannel:
+              $ref: '#/components/schemas/ChannelReference'
+            currencyCode:
+              $ref: '#/components/schemas/CurrencyCode'
+            requireStockForChannel:
+              type: "boolean"
+            inventoryMode:
+              $ref: '#/components/schemas/InventoryMode'
+    UCPShopperMcpServerConfigDraft:
+      allOf:
+        - $ref: '#/components/schemas/McpServerConfigDraft'
+        - type: "object"
+          required:
+            - country
+            - currencyCode
+            - distributionChannel
+            - locale
+            - majorVersion
+            - store
+            - supplyChannel
+            - tools
+          properties:
+            type:
+              type: "string"
+            majorVersion:
+              type: "string"
+            tools:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/McpServerTool'
+            toolCustomizations:
+              type: "array"
+              items:
+                $ref: '#/components/schemas/ToolCustomization'
+            jsonOutputFiltering:
+              $ref: '#/components/schemas/McpServerJsonOutputFiltering'
+            store:
+              $ref: '#/components/schemas/StoreKeyReference'
+            country:
+              $ref: '#/components/schemas/CountryCode'
+            locale:
+              $ref: '#/components/schemas/Locale'
+            distributionChannel:
+              $ref: '#/components/schemas/ChannelReference'
+            supplyChannel:
+              $ref: '#/components/schemas/ChannelReference'
+            currencyCode:
+              $ref: '#/components/schemas/CurrencyCode'
+            requireStockForChannel:
+              type: "boolean"
+            inventoryMode:
+              $ref: '#/components/schemas/InventoryMode'
     McpServerAddToolAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -61464,6 +61590,28 @@ components:
               type: "string"
             authenticationMode:
               $ref: '#/components/schemas/McpServerAuthenticationMode'
+    McpServerSetCountryAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - country
+          properties:
+            action:
+              type: "string"
+            country:
+              $ref: '#/components/schemas/CountryCode'
+    McpServerSetCurrencyCodeAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - currencyCode
+          properties:
+            action:
+              type: "string"
+            currencyCode:
+              $ref: '#/components/schemas/CurrencyCode'
     McpServerSetDescriptionAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -61473,6 +61621,28 @@ components:
               type: "string"
             description:
               $ref: '#/components/schemas/LocalizedString'
+    McpServerSetDistributionChannelAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - distributionChannel
+          properties:
+            action:
+              type: "string"
+            distributionChannel:
+              $ref: '#/components/schemas/ChannelReference'
+    McpServerSetInventoryModeAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - inventoryMode
+          properties:
+            action:
+              type: "string"
+            inventoryMode:
+              $ref: '#/components/schemas/InventoryMode'
     McpServerSetJsonOutputFilteringAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -61482,6 +61652,17 @@ components:
               type: "string"
             jsonOutputFiltering:
               $ref: '#/components/schemas/McpServerJsonOutputFiltering'
+    McpServerSetLocaleAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - locale
+          properties:
+            action:
+              type: "string"
+            locale:
+              $ref: '#/components/schemas/Locale'
     McpServerSetNameAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -61491,6 +61672,17 @@ components:
               type: "string"
             name:
               $ref: '#/components/schemas/LocalizedString'
+    McpServerSetRequireStockForChannelAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - requireStockForChannel
+          properties:
+            action:
+              type: "string"
+            requireStockForChannel:
+              type: "boolean"
     McpServerSetStateAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -61502,6 +61694,28 @@ components:
               type: "string"
             state:
               $ref: '#/components/schemas/McpServerState'
+    McpServerSetStoreAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - store
+          properties:
+            action:
+              type: "string"
+            store:
+              $ref: '#/components/schemas/StoreKeyReference'
+    McpServerSetSupplyChannelAction:
+      allOf:
+        - $ref: '#/components/schemas/McpServerUpdateAction'
+        - type: "object"
+          required:
+            - supplyChannel
+          properties:
+            action:
+              type: "string"
+            supplyChannel:
+              $ref: '#/components/schemas/ChannelReference'
     McpServerSetToolCustomizationsAction:
       allOf:
         - $ref: '#/components/schemas/McpServerUpdateAction'
@@ -91578,6 +91792,19 @@ components:
       properties:
         discountCombinationMode:
           $ref: '#/components/schemas/DiscountCombinationMode'
+    ExternalIdpSettings:
+      type: "object"
+      required:
+        - discoveryUrl
+      properties:
+        discoveryUrl:
+          type: "string"
+        allowedAudiences:
+          type: "array"
+          items:
+            type: "string"
+        clientAuthentication:
+          $ref: '#/components/schemas/IdpClientCredentials'
     ExternalOAuth:
       type: "object"
       required:
@@ -91588,6 +91815,47 @@ components:
           type: "string"
         authorizationHeader:
           type: "string"
+    IdpClientCredentials:
+      type: "object"
+      discriminator:
+        propertyName: tokenEndpointAuthMethod
+        mapping:
+          client_secret_basic: '#/components/schemas/IdpClientSecretBasic'
+          client_secret_post: '#/components/schemas/IdpClientSecretPost'
+      required:
+        - clientId
+        - tokenEndpointAuthMethod
+      properties:
+        tokenEndpointAuthMethod:
+          type: "string"
+        clientId:
+          type: "string"
+    IdpClientSecretBasic:
+      allOf:
+        - $ref: '#/components/schemas/IdpClientCredentials'
+        - type: "object"
+          required:
+            - clientSecret
+          properties:
+            tokenEndpointAuthMethod:
+              type: "string"
+            clientId:
+              type: "string"
+            clientSecret:
+              type: "string"
+    IdpClientSecretPost:
+      allOf:
+        - $ref: '#/components/schemas/IdpClientCredentials'
+        - type: "object"
+          required:
+            - clientSecret
+          properties:
+            tokenEndpointAuthMethod:
+              type: "string"
+            clientId:
+              type: "string"
+            clientSecret:
+              type: "string"
     InventoryConfiguration:
       type: "object"
       required:
@@ -91691,6 +91959,8 @@ components:
           $ref: '#/components/schemas/ShippingRateInputType'
         externalOAuth:
           $ref: '#/components/schemas/ExternalOAuth'
+        externalIdpSettings:
+          $ref: '#/components/schemas/ExternalIdpSettings'
         searchIndexing:
           $ref: '#/components/schemas/SearchIndexingConfiguration'
         businessUnits:
@@ -91737,6 +92007,7 @@ components:
           changeTaxRoundingMode: '#/components/schemas/ProjectChangeTaxRoundingModeAction'
           setMyBusinessUnitAssociateRoleOnCreation: '#/components/schemas/ProjectSetBusinessUnitAssociateRoleOnCreationAction'
           setDiscountsConfiguration: '#/components/schemas/ProjectSetDiscountsConfigurationAction'
+          setExternalIdpSettings: '#/components/schemas/ProjectSetExternalIdpSettingsAction'
           setExternalOAuth: '#/components/schemas/ProjectSetExternalOAuthAction'
           setProductCatalogModel: '#/components/schemas/ProjectSetProductCatalogModelAction'
           setReleaseExpiredReservations: '#/components/schemas/ProjectSetReleaseExpiredReservationsAction'
@@ -92011,6 +92282,15 @@ components:
               type: "string"
             discountsConfiguration:
               $ref: '#/components/schemas/DiscountsConfiguration'
+    ProjectSetExternalIdpSettingsAction:
+      allOf:
+        - $ref: '#/components/schemas/ProjectUpdateAction'
+        - type: "object"
+          properties:
+            action:
+              type: "string"
+            externalIdpSettings:
+              $ref: '#/components/schemas/ExternalIdpSettings'
     ProjectSetExternalOAuthAction:
       allOf:
         - $ref: '#/components/schemas/ProjectUpdateAction'
