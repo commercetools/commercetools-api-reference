@@ -1,0 +1,65 @@
+#%RAML 1.0 DataType
+(package): McpServer
+type: McpServerConfigDraft
+displayName: UCPShopperMcpServerConfigDraft
+discriminatorValue: UCPShopperMCP
+example: !include ../../examples/McpServer/UCPShopperMcpServerConfigDraft.json
+description: |
+  Connection configuration for creating or updating a Shopper MCP Server.
+properties:
+  majorVersion:
+    type: string
+    enum:
+      - v1
+    (enumDescriptions):
+      v1: |
+        Version 1 of the Shopper MCP Server configuration.
+    description: |
+      Major version of this MCP Server type. The only supported version is `v1`.
+  tools:
+    type: array
+    items: McpServerTool
+    description: |
+      List of tools to enable for this MCP Server. See [Shopper MCP tools](/dev-tooling/mcp/shopper-mcp#available-tools).
+  toolCustomizations?:
+    type: array
+    items: ToolCustomization
+    description: |
+      Per-tool customizations applied at `tools/list` and `tools/call` time, such as overriding a tool's description or constraining its parameters.
+  jsonOutputFiltering?:
+    type: McpServerJsonOutputFiltering
+    description: |
+      Response field-filtering rules applied to the catalog tool responses. Only `fieldPaths` are accepted, under `redact` and `drop`, and each path must start at `products` or `product`. A filter that matches nothing, or that would make a response invalid, is rejected. See [Trim catalog responses](/dev-tooling/mcp/shopper-mcp#trim-catalog-responses).
+  store:
+    type: StoreKeyReference
+    description: |
+      The Store this MCP Server's shopper sessions are scoped to. Must reference an existing Store in the Project.
+  country:
+    type: CountryCode
+    description: |
+      Country shopper sessions run against.
+  locale:
+    type: Locale
+    description: |
+      Locale shopper sessions run against. Must be one of the Store's languages, or one of the Project's languages if the Store restricts none.
+  distributionChannel:
+    type: ChannelReference
+    description: |
+      Channel used to resolve Prices for shopper sessions. Must belong to the Store, or exist Project-wide with the `ProductDistribution` role.
+  supplyChannel:
+    type: ChannelReference
+    description: |
+      Channel used to resolve inventory for shopper sessions. Must belong to the Store, or exist Project-wide with the `InventorySupply` role.
+  currencyCode:
+    type: CurrencyCode
+    description: |
+      Currency shopper sessions run against. Must be one of the Project's configured currencies.
+  requireStockForChannel?:
+    type: boolean
+    default: false
+    description: |
+      Whether `search_catalog` requires actual on-hand stock in the resolved supply Channel, instead of merely a carried inventory entry. `lookup_catalog` and `get_product` are unaffected either way. Defaults to `false`.
+  inventoryMode?:
+    type: InventoryMode
+    description: |
+      The `inventoryMode` that `create_cart` sets on the carts it creates. `update_cart` never changes it. Supported values are `None`, `TrackOnly`, and `ReserveOnOrder`. `ReserveOnCart` is not supported for Shopper MCP and is rejected. If omitted, commercetools applies its default, `None`.
