@@ -7534,6 +7534,10 @@ type ProductOfSelectionQueryResult {
 type ProductPrice {
     id: String
     value: BaseMoney!
+    """
+  Whether `value` includes tax. Overrides `includedInPrice` of the TaxRate; if not set, the TaxRate decides.
+  """
+  taxBasis: TaxBasis
     key: String
     country: Country
     customerGroup: CustomerGroup
@@ -7655,6 +7659,7 @@ type ProductPriceRemoved implements MessagePayload {
 type ProductPriceSearch {
     id: String
     value: BaseMoney!
+    taxBasis: TaxBasis
     key: String
     country: Country
     customerGroup: CustomerGroup
@@ -9490,6 +9495,7 @@ type ScopedPrice {
     id: String!
     value: BaseMoney!
     currentValue: BaseMoney!
+    taxBasis: TaxBasis
     country: String
     customerGroupRef: Reference
     customerGroup: CustomerGroup
@@ -10531,6 +10537,10 @@ type StandalonePrice implements Versioned {
   """
   value: BaseMoney!
     """
+  Whether `value` includes tax. Overrides `includedInPrice` of the TaxRate; if not set, the TaxRate decides.
+  """
+  taxBasis: TaxBasis
+    """
   Country for which this Price is valid.
   """
   country: Country
@@ -10629,6 +10639,12 @@ type StandalonePriceStagedChangesApplied implements MessagePayload {
 
 type StandalonePriceStagedChangesRemoved implements MessagePayload {
     stagedChanges: StagedStandalonePrice
+    type: String!
+}
+
+type StandalonePriceTaxBasisSet implements MessagePayload {
+    taxBasis: TaxBasis
+    oldTaxBasis: TaxBasis
     type: String!
 }
 
@@ -12700,6 +12716,16 @@ enum ProductSelectionMode {
   Mode of Product Selection used to exclude a specific list of individual Products
   """
   IndividualExclusion
+}
+enum TaxBasis {
+  """
+  The amount includes tax.
+  """
+  Gross
+  """
+  The amount excludes tax.
+  """
+  Net
 }
 enum ReturnShipmentState {
   Advised
@@ -15195,6 +15221,7 @@ input CreateStandalonePrice {
     key: String
     sku: String!
     value: BaseMoneyInput!
+    taxBasis: TaxBasis
     staged: StagedPriceDraft
     country: Country
     customerGroup: ResourceIdentifierInput
@@ -16829,6 +16856,7 @@ input ProductLevelAttributeInput {
 
 input ProductPriceDataInput {
     value: BaseMoneyInput!
+    taxBasis: TaxBasis
     key: String
     country: Country
     customerGroup: ReferenceInput
@@ -20171,6 +20199,10 @@ input SetStandalonePriceKey {
     key: String
 }
 
+input SetStandalonePriceTaxBasis {
+    taxBasis: TaxBasis
+}
+
 input SetStandalonePriceTiers {
     tiers: [ProductPriceTierInput!]!
 }
@@ -20730,6 +20762,7 @@ input StandalonePriceUpdateAction {
     changeActive: ChangeStandalonePriceActive
     changeValue: ChangeStandalonePriceValue
     setKey: SetStandalonePriceKey
+    setTaxBasis: SetStandalonePriceTaxBasis
     setDiscountedPrice: SetStandalonePriceDiscountedPrice
     setCustomField: SetStandalonePriceCustomFields
     setCustomType: CustomFieldsDraft
